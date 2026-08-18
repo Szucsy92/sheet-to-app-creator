@@ -38,7 +38,7 @@ function Field({
 }) {
   return (
     <label className="block rounded-2xl border border-border bg-card p-4">
-      <span className="block text-sm leading-snug text-muted-foreground">{label}</span>
+      <span className="block whitespace-pre-line text-sm leading-snug text-muted-foreground">{label}</span>
       <div className="mt-2 flex items-baseline gap-2">
         <input
           type="number"
@@ -66,7 +66,7 @@ function ResultCard({
 }) {
   return (
     <div className="rounded-2xl border border-primary/40 bg-secondary p-4">
-      <span className="block text-sm leading-snug text-muted-foreground">{label}</span>
+      <span className="block whitespace-pre-line text-sm leading-snug text-muted-foreground">{label}</span>
       <div className="mt-2 flex items-baseline gap-2">
         <span className="text-3xl font-bold text-primary">{value}</span>
         <span className="shrink-0 text-sm text-muted-foreground">{suffix}</span>
