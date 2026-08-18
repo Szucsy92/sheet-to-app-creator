@@ -34,8 +34,8 @@ export const CORRECTION_TABLE: [number, number, number][] = [
   [0.99, 1, 0.000515],
 ];
 
-const MIN = CORRECTION_TABLE[0][0];
-const MAX = CORRECTION_TABLE[CORRECTION_TABLE.length - 1][1];
+const MIN = CORRECTION_TABLE[0]![0];
+const MAX = CORRECTION_TABLE[CORRECTION_TABLE.length - 1]![1];
 
 function round(value: number, digits: number) {
   const f = Math.pow(10, digits);
@@ -57,7 +57,7 @@ export function calculate(
 
   const rounded = round(measuredDensity, 4);
   // MATCH(...;1) -> legnagyobb olyan sáv, aminek a kezdete <= érték
-  let k = CORRECTION_TABLE[0][2];
+  let k = CORRECTION_TABLE[0]![2];
   for (const [from, , factor] of CORRECTION_TABLE) {
     if (rounded >= from) k = factor;
   }
