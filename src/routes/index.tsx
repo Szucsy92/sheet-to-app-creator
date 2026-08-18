@@ -75,10 +75,21 @@ function ResultCard({
   );
 }
 
+const PRODUCTS = [
+  { id: "benzin", name: "Benzin", density: "0.755", range: "kb. 0,72–0,78" },
+  { id: "gazolaj", name: "Gázolaj", density: "0.835", range: "kb. 0,80–0,86" },
+  { id: "petroleum", name: "Petróleum / Jet", density: "0.795", range: "kb. 0,77–0,84" },
+  { id: "futoolaj", name: "Fűtőolaj", density: "0.930", range: "kb. 0,88–0,99" },
+  { id: "egyeb", name: "Egyéb", density: "", range: "0,69–1,00" },
+] as const;
+
 function Index() {
+  const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
   const [volume, setVolume] = useState("355");
   const [temp, setTemp] = useState("24");
+
+  const active = PRODUCTS.find((p) => p.id === product)!;
 
   const result = useMemo(() => {
     const d = Number.parseFloat(density);
@@ -99,6 +110,35 @@ function Index() {
         <p className="mt-1 text-xs text-muted-foreground">
           MSZ 3259 szerinti táblázat alapján (kőolajtermékek)
         </p>
+
+        <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+          <span className="block text-sm text-muted-foreground">Termék / mérhető anyag</span>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {PRODUCTS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setProduct(p.id);
+                  if (p.density) setDensity(p.density);
+                }}
+                className={
+                  "rounded-full border px-3 py-1.5 text-sm transition-colors " +
+                  (p.id === product
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-secondary text-foreground hover:border-primary/50")
+                }
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Tipikus sűrűség: {active.range} kg/dm³ — a számítás minden kőolajterméknél
+            ugyanazt a táblázatot használja, a mért sűrűség sávja alapján.
+          </p>
+        </div>
+
 
         <div className="mt-6 space-y-3">
           <Field
