@@ -1,0 +1,16 @@
+{
+  "name": "Sűrűség és térfogat átszámító",
+  "short_name": "Átszámító",
+  "description": "15 °C-ra korrigált sűrűség és térfogat számítása (MSZ 3259).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141a22",
+  "theme_color": "#141a22",
+  "lang": "hu",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
