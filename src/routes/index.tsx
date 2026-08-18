@@ -142,7 +142,15 @@ function Index() {
             A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
           </p>
         )}
+
+        <Link
+          to="/telepites"
+          className="mt-8 block rounded-2xl border border-border bg-card p-4 text-center text-sm text-primary hover:bg-secondary"
+        >
+          Telepítés telefonra (kezdőképernyő / APK) →
+        </Link>
       </div>
+
     </main>
   );
 }
