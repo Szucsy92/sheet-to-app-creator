@@ -135,10 +135,10 @@ function Index() {
   return (
     <main className="flex min-h-[100dvh] flex-col justify-center bg-background px-3 py-3">
       <div className="mx-auto w-full max-w-sm">
-        <h1 className="text-base font-bold leading-tight text-foreground">
+        <h1 className="text-[17px] font-bold leading-tight text-foreground">
           15 °C-ra korrigált sűrűség és térfogat
         </h1>
-        <p className="text-[11px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
+        <p className="text-[12px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
 
         <details
           open={pickerOpen}
@@ -202,6 +202,8 @@ function Index() {
             step="0.1"
           />
         </div>
+
+        <div className="mt-3 h-px bg-border" />
 
         <div className="mt-3 space-y-2">
           <ResultCard
