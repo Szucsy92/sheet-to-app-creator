@@ -185,7 +185,7 @@ function Index() {
             value={density}
             onChange={setDensity}
             suffix="kg/dm³"
-            step="0.0001"
+            step="0.001"
           />
           <Field
             label={"mért térfogat\n(dm³)"}
@@ -208,7 +208,7 @@ function Index() {
         <div className="mt-3 space-y-2">
           <ResultCard
             label={"15 °C-ra korrigált\nsűrűség"}
-            value={result.ok ? result.density.toFixed(4) : result.message}
+            value={result.ok ? result.density.toFixed(3) : result.message}
             suffix={result.ok ? "kg/dm³" : ""}
           />
           <ResultCard
