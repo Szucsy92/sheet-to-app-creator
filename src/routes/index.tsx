@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { calculate } from "@/lib/density";
 
 export const Route = createFileRoute("/")({
@@ -96,7 +96,12 @@ function Index() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
-      const s = JSON.parse(raw) as Partial<Record<string, string>>;
+      const s = JSON.parse(raw) as {
+        product?: string;
+        density?: string;
+        volume?: string;
+        temp?: string;
+      };
       if (s.product) setProduct(s.product);
       if (s.density) setDensity(s.density);
       if (s.volume) setVolume(s.volume);
