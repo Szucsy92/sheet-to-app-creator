@@ -37,8 +37,8 @@ function Field({
   step: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
-      <span className="text-xs leading-tight text-muted-foreground">{label}</span>
+    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">{label}</span>
       <span className="flex items-baseline gap-1">
         <input
           type="number"
@@ -46,7 +46,7 @@ function Field({
           step={step}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-28 bg-transparent text-right text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
+          className="w-28 bg-transparent text-right text-[27px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
           placeholder="0"
         />
         <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
@@ -65,10 +65,10 @@ function ResultCard({
   suffix: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/40 bg-secondary px-3 py-2">
-      <span className="text-xs leading-tight text-muted-foreground">{label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
+      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">{label}</span>
       <span className="flex items-baseline gap-1">
-        <span className="text-2xl font-bold text-primary">{value}</span>
+        <span className="text-[27px] font-bold text-primary">{value}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
       </span>
     </div>
@@ -86,6 +86,7 @@ const PRODUCTS = [
 const STORAGE_KEY = "suruseg-atszamito-last";
 
 function Index() {
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
   const [volume, setVolume] = useState("355");
