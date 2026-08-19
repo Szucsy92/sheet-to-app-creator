@@ -37,8 +37,8 @@ function Field({
   step: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
-      <span className="text-xs leading-tight text-muted-foreground">{label}</span>
+    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">{label}</span>
       <span className="flex items-baseline gap-1">
         <input
           type="number"
@@ -46,7 +46,7 @@ function Field({
           step={step}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-28 bg-transparent text-right text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
+          className="w-28 bg-transparent text-right text-[27px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
           placeholder="0"
         />
         <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
@@ -65,10 +65,10 @@ function ResultCard({
   suffix: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/40 bg-secondary px-3 py-2">
-      <span className="text-xs leading-tight text-muted-foreground">{label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
+      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">{label}</span>
       <span className="flex items-baseline gap-1">
-        <span className="text-2xl font-bold text-primary">{value}</span>
+        <span className="text-[27px] font-bold text-primary">{value}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
       </span>
     </div>
@@ -86,6 +86,7 @@ const PRODUCTS = [
 const STORAGE_KEY = "suruseg-atszamito-last";
 
 function Index() {
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
   const [volume, setVolume] = useState("355");
@@ -134,19 +135,23 @@ function Index() {
   return (
     <main className="flex min-h-[100dvh] flex-col justify-center bg-background px-3 py-3">
       <div className="mx-auto w-full max-w-sm">
-        <h1 className="text-base font-bold leading-tight text-foreground">
+        <h1 className="text-[17px] font-bold leading-tight text-foreground">
           15 °C-ra korrigált sűrűség és térfogat
         </h1>
-        <p className="text-[11px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
+        <p className="text-[12px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
 
-        <details className="group mt-3 rounded-xl border border-border bg-card px-3 py-2">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground">
+        <details
+          open={pickerOpen}
+          onToggle={(e) => setPickerOpen((e.currentTarget as HTMLDetailsElement).open)}
+          className="group mt-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] text-muted-foreground">
             <span>
               Termék: <span className="font-semibold text-foreground">{active.name}</span>
             </span>
             <span className="transition-transform group-open:rotate-180">▾</span>
           </summary>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {PRODUCTS.map((p) => (
               <button
                 key={p.id}
@@ -154,9 +159,10 @@ function Index() {
                 onClick={() => {
                   setProduct(p.id);
                   if (p.density) setDensity(p.density);
+                  setPickerOpen(false);
                 }}
                 className={
-                  "rounded-full border px-2.5 py-1 text-xs transition-colors " +
+                  "rounded-full border px-2.5 py-1 text-[13px] transition-colors " +
                   (p.id === product
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-secondary text-foreground hover:border-primary/50")
@@ -170,6 +176,8 @@ function Index() {
             Tipikus sűrűség: {active.range} kg/dm³
           </p>
         </details>
+
+        <div className="mt-3 h-px bg-border" />
 
         <div className="mt-3 space-y-2">
           <Field
@@ -194,6 +202,8 @@ function Index() {
             step="0.1"
           />
         </div>
+
+        <div className="mt-3 h-px bg-border" />
 
         <div className="mt-3 space-y-2">
           <ResultCard
