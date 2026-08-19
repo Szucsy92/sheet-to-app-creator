@@ -59,14 +59,21 @@ function ResultCard({
   label,
   value,
   suffix,
+  delta,
 }: {
   label: string;
   value: string;
   suffix: string;
+  delta?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
-      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">{label}</span>
+      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
+        {label}
+        {delta && (
+          <span className="ml-1 whitespace-nowrap font-semibold text-foreground">({delta})</span>
+        )}
+      </span>
       <span className="flex items-baseline gap-1">
         <span className="text-[27px] font-bold text-primary">{value}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
@@ -74,6 +81,12 @@ function ResultCard({
     </div>
   );
 }
+
+function signed(n: number, digits: number) {
+  const s = n.toFixed(digits);
+  return n > 0 ? `+${s}` : s;
+}
+
 
 const PRODUCTS = [
   { id: "benzin", name: "Benzin", density: "0.755", range: "kb. 0,72–0,78" },
