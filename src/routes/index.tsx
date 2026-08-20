@@ -208,14 +208,18 @@ function Index() {
         </h1>
         <p className="text-[12px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
 
+        <div className="mt-3 grid grid-cols-2 gap-2">
         <details
           open={pickerOpen}
           onToggle={(e) => setPickerOpen((e.currentTarget as HTMLDetailsElement).open)}
-          className="group mt-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm"
+          className={
+            "group rounded-xl border border-border bg-card px-3 py-2 shadow-sm " +
+            (pickerOpen ? "col-span-2" : "")
+          }
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] text-muted-foreground">
-            <span>
-              Termék: <span className="font-semibold text-foreground">{active.name}</span>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-1 text-[12px] text-muted-foreground">
+            <span className="truncate">
+              <span className="font-semibold text-foreground">{active.name}</span>
             </span>
             <span className="transition-transform group-open:rotate-180">▾</span>
           </summary>
