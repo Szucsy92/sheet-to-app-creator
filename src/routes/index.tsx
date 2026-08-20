@@ -232,7 +232,7 @@ function Index() {
             suffix="°C"
             step="0.1"
             {...(Number.isFinite(Number.parseFloat(temp))
-              ? { delta: `${signed(Number.parseFloat(temp) - 15, 1)} °C` }
+              ? { delta: signed(Number.parseFloat(temp) - 15, 1) }
               : {})}
           />
         </div>
