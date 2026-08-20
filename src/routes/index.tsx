@@ -245,7 +245,7 @@ function Index() {
             value={result.ok ? result.density.toFixed(3) : result.message}
             suffix={result.ok ? "kg/dm³" : ""}
             {...(result.ok
-              ? { delta: `${signed(result.density - Number.parseFloat(density), 3)} kg/dm³` }
+              ? { delta: signed(result.density - Number.parseFloat(density), 3) }
               : {})}
           />
           <ResultCard
