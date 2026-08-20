@@ -220,11 +220,9 @@ function Index() {
             onChange={setTemp}
             suffix="°C"
             step="0.1"
-            delta={
-              Number.isFinite(Number.parseFloat(temp))
-                ? `${signed(Number.parseFloat(temp) - 15, 1)} °C`
-                : undefined
-            }
+            {...(Number.isFinite(Number.parseFloat(temp))
+              ? { delta: `${signed(Number.parseFloat(temp) - 15, 1)} °C` }
+              : {})}
           />
         </div>
 
