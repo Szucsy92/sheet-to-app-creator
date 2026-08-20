@@ -253,7 +253,7 @@ function Index() {
             value={result.ok ? String(result.volume) : result.message}
             suffix={result.ok ? "dm³" : ""}
             {...(result.ok
-              ? { delta: `${signed(result.volume - Number.parseFloat(volume), 1)} dm³` }
+              ? { delta: signed(result.volume - Number.parseFloat(volume), 1) }
               : {})}
           />
 
