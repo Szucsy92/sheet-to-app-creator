@@ -169,6 +169,25 @@ function Index() {
     }
   }, [product, density, volume, temp]);
 
+  // előzmények betöltése
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (raw) setHistory(JSON.parse(raw) as HistoryItem[]);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const persistHistory = (items: HistoryItem[]) => {
+    setHistory(items);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+    } catch {
+      /* ignore */
+    }
+  };
+
   const active = PRODUCTS.find((p) => p.id === product) ?? PRODUCTS[0];
 
   const result = useMemo(() => {
