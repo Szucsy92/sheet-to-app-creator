@@ -29,16 +29,23 @@ function Field({
   onChange,
   suffix,
   step,
+  delta,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   suffix: string;
   step: string;
+  delta?: string;
 }) {
   return (
     <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
-      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">{label}</span>
+      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
+        {label}
+        {delta && (
+          <span className="ml-1 whitespace-nowrap font-semibold text-foreground">({delta})</span>
+        )}
+      </span>
       <span className="flex items-baseline gap-1">
         <input
           type="number"
