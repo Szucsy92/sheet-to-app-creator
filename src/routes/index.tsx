@@ -119,9 +119,23 @@ const PRODUCTS = [
 ] as const;
 
 const STORAGE_KEY = "suruseg-atszamito-last";
+const HISTORY_KEY = "suruseg-atszamito-history";
+
+type HistoryItem = {
+  id: string;
+  at: string;
+  product: string;
+  density: string;
+  volume: string;
+  temp: string;
+  cDensity: number;
+  cVolume: number;
+};
 
 function Index() {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
   const [volume, setVolume] = useState("355");
