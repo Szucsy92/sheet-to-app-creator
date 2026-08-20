@@ -23,6 +23,20 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+function Delta({ value }: { value: string }) {
+  const positive = value.trim().startsWith("+");
+  return (
+    <span
+      className={
+        "ml-auto mr-3 shrink-0 whitespace-nowrap text-[13px] font-semibold " +
+        (positive ? "text-emerald-400/70" : "text-red-400/70")
+      }
+    >
+      ({value})
+    </span>
+  );
+}
+
 function Field({
   label,
   value,
@@ -39,13 +53,11 @@ function Field({
   delta?: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+    <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
       <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
-        {delta && (
-          <span className="ml-1 whitespace-nowrap font-semibold text-foreground">({delta})</span>
-        )}
       </span>
+      {delta ? <Delta value={delta} /> : <span className="ml-auto" />}
       <span className="flex items-baseline gap-1">
         <input
           type="number"
@@ -74,13 +86,11 @@ function ResultCard({
   delta?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
+    <div className="flex items-center gap-2 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
       <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
-        {delta && (
-          <span className="ml-1 whitespace-nowrap font-semibold text-foreground">({delta})</span>
-        )}
       </span>
+      {delta ? <Delta value={delta} /> : <span className="ml-auto" />}
       <span className="flex items-baseline gap-1">
         <span className="text-[27px] font-bold text-primary">{value}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
@@ -93,6 +103,7 @@ function signed(n: number, digits: number) {
   const s = n.toFixed(digits);
   return n > 0 ? `+${s}` : s;
 }
+
 
 
 const PRODUCTS = [
