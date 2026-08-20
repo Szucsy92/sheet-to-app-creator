@@ -213,6 +213,11 @@ function Index() {
             onChange={setTemp}
             suffix="°C"
             step="0.1"
+            delta={
+              Number.isFinite(Number.parseFloat(temp))
+                ? `${signed(Number.parseFloat(temp) - 15, 1)} °C`
+                : undefined
+            }
           />
         </div>
 
@@ -223,12 +228,19 @@ function Index() {
             label={"15 °C-ra korrigált\nsűrűség"}
             value={result.ok ? result.density.toFixed(3) : result.message}
             suffix={result.ok ? "kg/dm³" : ""}
+            {...(result.ok
+              ? { delta: `${signed(result.density - Number.parseFloat(density), 3)} kg/dm³` }
+              : {})}
           />
           <ResultCard
             label={"15 °C-ra korrigált\ntérfogat"}
             value={result.ok ? String(result.volume) : result.message}
             suffix={result.ok ? "dm³" : ""}
+            {...(result.ok
+              ? { delta: `${signed(result.volume - Number.parseFloat(volume), 1)} dm³` }
+              : {})}
           />
+
         </div>
 
         {!result.ok && (
