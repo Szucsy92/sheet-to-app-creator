@@ -28,7 +28,7 @@ function Delta({ value }: { value: string }) {
   return (
     <span
       className={
-        "ml-auto mr-3 shrink-0 whitespace-nowrap text-[13px] font-semibold " +
+        "block text-right text-[12px] font-semibold leading-none " +
         (positive ? "text-emerald-400/70" : "text-red-400/70")
       }
     >
@@ -53,22 +53,24 @@ function Field({
   delta?: string;
 }) {
   return (
-    <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
       <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
       </span>
-      {delta ? <Delta value={delta} /> : <span className="ml-auto" />}
-      <span className="flex items-baseline gap-1">
-        <input
-          type="number"
-          inputMode="decimal"
-          step={step}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-28 bg-transparent text-right text-[27px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
-          placeholder="0"
-        />
-        <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
+      <span className="flex flex-col items-end">
+        <span className="flex items-baseline gap-1">
+          <input
+            type="number"
+            inputMode="decimal"
+            step={step}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-28 bg-transparent text-right text-[27px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
+            placeholder="0"
+          />
+          <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
+        </span>
+        {delta && <Delta value={delta} />}
       </span>
     </label>
   );
@@ -86,14 +88,16 @@ function ResultCard({
   delta?: string;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
       <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
       </span>
-      {delta ? <Delta value={delta} /> : <span className="ml-auto" />}
-      <span className="flex items-baseline gap-1">
-        <span className="text-[27px] font-bold text-primary">{value}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
+      <span className="flex flex-col items-end">
+        <span className="flex items-baseline gap-1">
+          <span className="text-[27px] font-bold text-primary">{value}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
+        </span>
+        {delta && <Delta value={delta} />}
       </span>
     </div>
   );
