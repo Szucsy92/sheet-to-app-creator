@@ -416,7 +416,7 @@ function Index() {
                 },
                 ...history,
               ]);
-              setHistoryOpen(true);
+              
             }}
             className="mt-2 w-full rounded-xl border border-primary/50 bg-secondary py-2 text-[13px] font-semibold text-primary hover:bg-card"
           >
