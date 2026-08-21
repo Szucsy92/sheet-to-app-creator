@@ -249,6 +249,70 @@ function Index() {
           </p>
         </details>
 
+        <details
+          open={historyOpen}
+          onToggle={(e) => setHistoryOpen((e.currentTarget as HTMLDetailsElement).open)}
+          className={
+            "group rounded-xl border border-border bg-card px-3 py-2 shadow-sm " +
+            (historyOpen ? "col-span-2" : "")
+          }
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-1 text-[12px] text-muted-foreground">
+            <span className="truncate">
+              Előzmények <span className="font-semibold text-foreground">({history.length})</span>
+            </span>
+            <span className="transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto">
+            {history.length === 0 && (
+              <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
+            )}
+            {history.map((h) => (
+              <div
+                key={h.id}
+                className="flex items-center justify-between gap-2 rounded-lg bg-secondary px-2.5 py-1.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">
+                    {new Date(h.at).toLocaleString("hu-HU", {
+                      year: "2-digit",
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {PRODUCTS.find((p) => p.id === h.product)?.name ?? h.product}
+                  </p>
+                  <p className="truncate text-[12px] text-foreground">
+                    {h.density} kg/dm³ · {h.volume} dm³ · {h.temp} °C →{" "}
+                    <span className="font-semibold text-primary">
+                      {h.cDensity.toFixed(3)} · {h.cVolume}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Törlés"
+                  onClick={() => persistHistory(history.filter((x) => x.id !== h.id))}
+                  className="shrink-0 rounded-md border border-border px-2 py-1 text-[12px] text-destructive hover:bg-background"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => persistHistory([])}
+              className="mt-2 w-full rounded-lg border border-border py-1 text-[11px] text-muted-foreground hover:text-destructive"
+            >
+              Összes törlése
+            </button>
+          )}
+        </details>
+        </div>
+
         <div className="mt-3 h-px bg-border" />
 
         <div className="mt-3 space-y-2">
@@ -299,6 +363,31 @@ function Index() {
           />
 
         </div>
+
+        {result.ok && (
+          <button
+            type="button"
+            onClick={() => {
+              persistHistory([
+                {
+                  id: `${Date.now()}`,
+                  at: new Date().toISOString(),
+                  product,
+                  density,
+                  volume,
+                  temp,
+                  cDensity: result.density,
+                  cVolume: result.volume,
+                },
+                ...history,
+              ]);
+              setHistoryOpen(true);
+            }}
+            className="mt-2 w-full rounded-xl border border-primary/50 bg-secondary py-2 text-[13px] font-semibold text-primary hover:bg-card"
+          >
+            Mérés mentése
+          </button>
+        )}
 
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
