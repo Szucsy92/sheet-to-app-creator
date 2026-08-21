@@ -221,132 +221,139 @@ function Index() {
         </h1>
         <p className="text-[12px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
-        <details
-          ref={pickerRef}
-          open={pickerOpen}
-          onToggle={(e) => {
-            const open = (e.currentTarget as HTMLDetailsElement).open;
-            setPickerOpen(open);
-            if (open) setHistoryOpen(false);
-          }}
-          className={
-            "group rounded-xl border border-border bg-card px-3 py-2 shadow-sm " +
-            (pickerOpen ? "col-span-2" : "")
-          }
-        >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-1 text-[12px] text-muted-foreground">
+        <div className="relative z-40 mt-3 grid grid-cols-2 gap-2">
+        <div ref={pickerRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setPickerOpen((o) => !o);
+              setHistoryOpen(false);
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border border-border bg-card px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
+          >
             <span className="truncate">
               <span className="font-semibold text-foreground">{active.name}</span>
             </span>
-            <span className="transition-transform group-open:rotate-180">▾</span>
-          </summary>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {PRODUCTS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  setProduct(p.id);
-                  if (p.density) setDensity(p.density);
-                  setPickerOpen(false);
-                }}
-                className={
-                  "rounded-full border px-2.5 py-1 text-[13px] transition-colors " +
-                  (p.id === product
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-secondary text-foreground hover:border-primary/50")
-                }
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            Tipikus sűrűség: {active.range} kg/dm³
-          </p>
-        </details>
+            <span
+              className={"transition-transform duration-200 " + (pickerOpen ? "rotate-180" : "")}
+            >
+              ▾
+            </span>
+          </button>
+          {pickerOpen && (
+            <div className="absolute left-0 top-full z-50 mt-2 w-[190%] origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
+              <div className="flex flex-wrap gap-1.5">
+                {PRODUCTS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setProduct(p.id);
+                      if (p.density) setDensity(p.density);
+                      setPickerOpen(false);
+                    }}
+                    className={
+                      "rounded-full border px-2.5 py-1 text-[13px] transition-colors " +
+                      (p.id === product
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-secondary text-foreground hover:border-primary/50")
+                    }
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Tipikus sűrűség: {active.range} kg/dm³
+              </p>
+            </div>
+          )}
+        </div>
 
-        <details
-          ref={historyRef}
-          open={historyOpen}
-          onToggle={(e) => {
-            const open = (e.currentTarget as HTMLDetailsElement).open;
-            setHistoryOpen(open);
-            if (open) setPickerOpen(false);
-          }}
-          className={
-            "group rounded-xl border border-border bg-card px-3 py-2 shadow-sm " +
-            (historyOpen ? "col-span-2" : "")
-          }
-        >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-1 text-[12px] text-muted-foreground">
+        <div ref={historyRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setHistoryOpen((o) => !o);
+              setPickerOpen(false);
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border border-border bg-card px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
+          >
             <span className="truncate">
               Előzmények <span className="font-semibold text-foreground">({history.length})</span>
             </span>
-            <span className="transition-transform group-open:rotate-180">▾</span>
-          </summary>
-          <div className="mt-2 max-h-56 space-y-2 overflow-y-auto">
-            {history.length === 0 && (
-              <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
-            )}
-            {history.map((h) => (
-              <div key={h.id} className="rounded-lg bg-secondary px-2.5 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-[11px] text-muted-foreground">
-                    {new Date(h.at).toLocaleString("hu-HU", {
-                      year: "2-digit",
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}{" "}
-                    ·{" "}
-                    <span className="font-semibold text-foreground">
-                      {PRODUCTS.find((p) => p.id === h.product)?.name ?? h.product}
-                    </span>
-                  </p>
-                  <button
-                    type="button"
-                    aria-label="Törlés"
-                    onClick={() => persistHistory(history.filter((x) => x.id !== h.id))}
-                    className="-mt-0.5 shrink-0 rounded-md border border-border px-2 py-0.5 text-[12px] text-destructive hover:bg-background"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="mt-1.5 grid grid-cols-3 gap-x-2 text-[11px]">
-                  <span className="text-muted-foreground">sűrűség</span>
-                  <span className="text-muted-foreground">térfogat</span>
-                  <span className="text-muted-foreground">hőfok</span>
-                  <span className="text-[13px] text-foreground">{h.density}</span>
-                  <span className="text-[13px] text-foreground">{h.volume}</span>
-                  <span className="text-[13px] text-foreground">{h.temp} °C</span>
-                </div>
-
-                <div className="mt-1.5 grid grid-cols-3 gap-x-2 border-t border-border pt-1.5 text-[11px]">
-                  <span className="col-span-3 text-muted-foreground">15 °C-ra korrigálva</span>
-                  <span className="text-[13px] font-semibold text-primary">
-                    {h.cDensity.toFixed(3)}
-                  </span>
-                  <span className="text-[13px] font-semibold text-primary">{h.cVolume}</span>
-                  <span className="text-[11px] text-muted-foreground">kg/dm³ · dm³</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          {history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => persistHistory([])}
-              className="mt-2 w-full rounded-lg border border-border py-1 text-[11px] text-muted-foreground hover:text-destructive"
+            <span
+              className={"transition-transform duration-200 " + (historyOpen ? "rotate-180" : "")}
             >
-              Összes törlése
-            </button>
+              ▾
+            </span>
+          </button>
+          {historyOpen && (
+            <div className="absolute right-0 top-full z-50 mt-2 w-[190%] origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
+              <div className="max-h-56 space-y-2 overflow-y-auto">
+                {history.length === 0 && (
+                  <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
+                )}
+                {history.map((h) => (
+                  <div key={h.id} className="rounded-lg bg-secondary px-2.5 py-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] text-muted-foreground">
+                        {new Date(h.at).toLocaleString("hu-HU", {
+                          year: "2-digit",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        ·{" "}
+                        <span className="font-semibold text-foreground">
+                          {PRODUCTS.find((p) => p.id === h.product)?.name ?? h.product}
+                        </span>
+                      </p>
+                      <button
+                        type="button"
+                        aria-label="Törlés"
+                        onClick={() => persistHistory(history.filter((x) => x.id !== h.id))}
+                        className="-mt-0.5 shrink-0 rounded-md border border-border px-2 py-0.5 text-[12px] text-destructive hover:bg-background"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="mt-1.5 grid grid-cols-3 gap-x-2 text-[11px]">
+                      <span className="text-muted-foreground">sűrűség</span>
+                      <span className="text-muted-foreground">térfogat</span>
+                      <span className="text-muted-foreground">hőfok</span>
+                      <span className="text-[13px] text-foreground">{h.density}</span>
+                      <span className="text-[13px] text-foreground">{h.volume}</span>
+                      <span className="text-[13px] text-foreground">{h.temp} °C</span>
+                    </div>
+
+                    <div className="mt-1.5 grid grid-cols-3 gap-x-2 border-t border-border pt-1.5 text-[11px]">
+                      <span className="col-span-3 text-muted-foreground">15 °C-ra korrigálva</span>
+                      <span className="text-[13px] font-semibold text-primary">
+                        {h.cDensity.toFixed(3)}
+                      </span>
+                      <span className="text-[13px] font-semibold text-primary">{h.cVolume}</span>
+                      <span className="text-[11px] text-muted-foreground">kg/dm³ · dm³</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {history.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => persistHistory([])}
+                  className="mt-2 w-full rounded-lg border border-border py-1 text-[11px] text-muted-foreground hover:text-destructive"
+                >
+                  Összes törlése
+                </button>
+              )}
+            </div>
           )}
-        </details>
         </div>
+        </div>
+
 
         <div className="mt-3 h-px bg-border" />
 
