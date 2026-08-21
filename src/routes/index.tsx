@@ -223,8 +223,13 @@ function Index() {
 
         <div className="mt-3 grid grid-cols-2 gap-2">
         <details
+          ref={pickerRef}
           open={pickerOpen}
-          onToggle={(e) => setPickerOpen((e.currentTarget as HTMLDetailsElement).open)}
+          onToggle={(e) => {
+            const open = (e.currentTarget as HTMLDetailsElement).open;
+            setPickerOpen(open);
+            if (open) setHistoryOpen(false);
+          }}
           className={
             "group rounded-xl border border-border bg-card px-3 py-2 shadow-sm " +
             (pickerOpen ? "col-span-2" : "")
@@ -263,8 +268,13 @@ function Index() {
         </details>
 
         <details
+          ref={historyRef}
           open={historyOpen}
-          onToggle={(e) => setHistoryOpen((e.currentTarget as HTMLDetailsElement).open)}
+          onToggle={(e) => {
+            const open = (e.currentTarget as HTMLDetailsElement).open;
+            setHistoryOpen(open);
+            if (open) setPickerOpen(false);
+          }}
           className={
             "group rounded-xl border border-border bg-card px-3 py-2 shadow-sm " +
             (historyOpen ? "col-span-2" : "")
@@ -276,16 +286,13 @@ function Index() {
             </span>
             <span className="transition-transform group-open:rotate-180">▾</span>
           </summary>
-          <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto">
+          <div className="mt-2 max-h-56 space-y-2 overflow-y-auto">
             {history.length === 0 && (
               <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
             )}
             {history.map((h) => (
-              <div
-                key={h.id}
-                className="flex items-center justify-between gap-2 rounded-lg bg-secondary px-2.5 py-1.5"
-              >
-                <div className="min-w-0">
+              <div key={h.id} className="rounded-lg bg-secondary px-2.5 py-2">
+                <div className="flex items-start justify-between gap-2">
                   <p className="text-[11px] text-muted-foreground">
                     {new Date(h.at).toLocaleString("hu-HU", {
                       year: "2-digit",
@@ -294,23 +301,38 @@ function Index() {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}{" "}
-                    · {PRODUCTS.find((p) => p.id === h.product)?.name ?? h.product}
-                  </p>
-                  <p className="truncate text-[12px] text-foreground">
-                    {h.density} kg/dm³ · {h.volume} dm³ · {h.temp} °C →{" "}
-                    <span className="font-semibold text-primary">
-                      {h.cDensity.toFixed(3)} · {h.cVolume}
+                    ·{" "}
+                    <span className="font-semibold text-foreground">
+                      {PRODUCTS.find((p) => p.id === h.product)?.name ?? h.product}
                     </span>
                   </p>
+                  <button
+                    type="button"
+                    aria-label="Törlés"
+                    onClick={() => persistHistory(history.filter((x) => x.id !== h.id))}
+                    className="-mt-0.5 shrink-0 rounded-md border border-border px-2 py-0.5 text-[12px] text-destructive hover:bg-background"
+                  >
+                    ✕
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Törlés"
-                  onClick={() => persistHistory(history.filter((x) => x.id !== h.id))}
-                  className="shrink-0 rounded-md border border-border px-2 py-1 text-[12px] text-destructive hover:bg-background"
-                >
-                  ✕
-                </button>
+
+                <div className="mt-1.5 grid grid-cols-3 gap-x-2 text-[11px]">
+                  <span className="text-muted-foreground">sűrűség</span>
+                  <span className="text-muted-foreground">térfogat</span>
+                  <span className="text-muted-foreground">hőfok</span>
+                  <span className="text-[13px] text-foreground">{h.density}</span>
+                  <span className="text-[13px] text-foreground">{h.volume}</span>
+                  <span className="text-[13px] text-foreground">{h.temp} °C</span>
+                </div>
+
+                <div className="mt-1.5 grid grid-cols-3 gap-x-2 border-t border-border pt-1.5 text-[11px]">
+                  <span className="col-span-3 text-muted-foreground">15 °C-ra korrigálva</span>
+                  <span className="text-[13px] font-semibold text-primary">
+                    {h.cDensity.toFixed(3)}
+                  </span>
+                  <span className="text-[13px] font-semibold text-primary">{h.cVolume}</span>
+                  <span className="text-[11px] text-muted-foreground">kg/dm³ · dm³</span>
+                </div>
               </div>
             ))}
           </div>
