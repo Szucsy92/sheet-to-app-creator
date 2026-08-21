@@ -364,6 +364,31 @@ function Index() {
 
         </div>
 
+        {result.ok && (
+          <button
+            type="button"
+            onClick={() => {
+              persistHistory([
+                {
+                  id: `${Date.now()}`,
+                  at: new Date().toISOString(),
+                  product,
+                  density,
+                  volume,
+                  temp,
+                  cDensity: result.density,
+                  cVolume: result.volume,
+                },
+                ...history,
+              ]);
+              setHistoryOpen(true);
+            }}
+            className="mt-2 w-full rounded-xl border border-primary/50 bg-secondary py-2 text-[13px] font-semibold text-primary hover:bg-card"
+          >
+            Mérés mentése
+          </button>
+        )}
+
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
             A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
