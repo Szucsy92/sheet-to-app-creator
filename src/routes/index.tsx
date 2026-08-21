@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { calculate } from "@/lib/density";
 
 export const Route = createFileRoute("/")({
@@ -135,6 +135,19 @@ type HistoryItem = {
 function Index() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const pickerRef = useRef<HTMLDetailsElement>(null);
+  const historyRef = useRef<HTMLDetailsElement>(null);
+
+  // bárhol máshol érintve azonnal csukódjanak be a lenyitható fülek
+  useEffect(() => {
+    const onDown = (e: Event) => {
+      const t = e.target as Node;
+      if (pickerRef.current && !pickerRef.current.contains(t)) setPickerOpen(false);
+      if (historyRef.current && !historyRef.current.contains(t)) setHistoryOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, []);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
