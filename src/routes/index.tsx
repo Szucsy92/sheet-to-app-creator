@@ -351,10 +351,10 @@ function Index() {
           </button>
           {historyOpen && (
             <div className="absolute right-0 top-full z-50 mt-2 w-[190%] origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
-              <div className="max-h-56 space-y-2 overflow-y-auto">
-                {history.length === 0 && (
-                  <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
-                )}
+              {history.length === 0 && (
+                <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
+              )}
+              <WheelList className="max-h-56 space-y-2">
                 {history.map((h) => (
                   <div key={h.id} className="rounded-lg bg-secondary px-2.5 py-2">
                     <div className="flex items-start justify-between gap-2">
