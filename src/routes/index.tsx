@@ -135,8 +135,9 @@ type HistoryItem = {
 function Index() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const pickerRef = useRef<HTMLDetailsElement>(null);
-  const historyRef = useRef<HTMLDetailsElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+
 
   // bárhol máshol érintve azonnal csukódjanak be a lenyitható fülek
   useEffect(() => {
