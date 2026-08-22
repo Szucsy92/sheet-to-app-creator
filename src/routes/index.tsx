@@ -400,7 +400,7 @@ function Index() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </WheelList>
               {history.length > 0 && (
                 <button
                   type="button"
