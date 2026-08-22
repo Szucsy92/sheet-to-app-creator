@@ -108,6 +108,66 @@ function signed(n: number, digits: number) {
   return n > 0 ? `+${s}` : s;
 }
 
+function WheelList({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode[];
+  className?: string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  const recompute = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    const mid = box.scrollTop + box.clientHeight / 2;
+    let best = 0;
+    let bestD = Infinity;
+    Array.from(box.children).forEach((el, i) => {
+      const node = el as HTMLElement;
+      const c = node.offsetTop + node.offsetHeight / 2;
+      const d = Math.abs(c - mid);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    setActive(best);
+  };
+
+  useEffect(() => {
+    recompute();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [children.length]);
+
+  return (
+    <div
+      ref={boxRef}
+      onScroll={recompute}
+      className={
+        "snap-y snap-mandatory overflow-y-auto overscroll-contain py-1 [perspective:600px] [scrollbar-width:none] " +
+        className
+      }
+    >
+      {children.map((child, i) => {
+        const d = Math.min(Math.abs(i - active), 3);
+        return (
+          <div
+            key={i}
+            className="snap-center transition-all duration-200 ease-out will-change-transform"
+            style={{
+              opacity: 1 - d * 0.25,
+              transform: `scale(${1 - d * 0.09}) rotateX(${(i - active) * -12}deg)`,
+            }}
+          >
+            {child}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 
 const PRODUCTS = [
@@ -243,7 +303,7 @@ function Index() {
           </button>
           {pickerOpen && (
             <div className="absolute left-0 top-full z-50 mt-2 w-[190%] origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
-              <div className="flex flex-wrap gap-1.5">
+              <WheelList className="max-h-40 space-y-1">
                 {PRODUCTS.map((p) => (
                   <button
                     key={p.id}
@@ -254,7 +314,7 @@ function Index() {
                       setPickerOpen(false);
                     }}
                     className={
-                      "rounded-full border px-2.5 py-1 text-[13px] transition-colors " +
+                      "w-full rounded-lg border px-2.5 py-1.5 text-center text-[14px] transition-colors " +
                       (p.id === product
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-secondary text-foreground hover:border-primary/50")
@@ -263,7 +323,7 @@ function Index() {
                     {p.name}
                   </button>
                 ))}
-              </div>
+              </WheelList>
               <p className="mt-2 text-[11px] text-muted-foreground">
                 Tipikus sűrűség: {active.range} kg/dm³
               </p>
@@ -291,10 +351,10 @@ function Index() {
           </button>
           {historyOpen && (
             <div className="absolute right-0 top-full z-50 mt-2 w-[190%] origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
-              <div className="max-h-56 space-y-2 overflow-y-auto">
-                {history.length === 0 && (
-                  <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
-                )}
+              {history.length === 0 && (
+                <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
+              )}
+              <WheelList className="max-h-56 space-y-2">
                 {history.map((h) => (
                   <div key={h.id} className="rounded-lg bg-secondary px-2.5 py-2">
                     <div className="flex items-start justify-between gap-2">
@@ -340,7 +400,7 @@ function Index() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </WheelList>
               {history.length > 0 && (
                 <button
                   type="button"
