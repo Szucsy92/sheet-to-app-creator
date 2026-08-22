@@ -108,6 +108,66 @@ function signed(n: number, digits: number) {
   return n > 0 ? `+${s}` : s;
 }
 
+function WheelList({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode[];
+  className?: string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  const recompute = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    const mid = box.scrollTop + box.clientHeight / 2;
+    let best = 0;
+    let bestD = Infinity;
+    Array.from(box.children).forEach((el, i) => {
+      const node = el as HTMLElement;
+      const c = node.offsetTop + node.offsetHeight / 2;
+      const d = Math.abs(c - mid);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    setActive(best);
+  };
+
+  useEffect(() => {
+    recompute();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [children.length]);
+
+  return (
+    <div
+      ref={boxRef}
+      onScroll={recompute}
+      className={
+        "snap-y snap-mandatory overflow-y-auto overscroll-contain py-1 [perspective:600px] [scrollbar-width:none] " +
+        className
+      }
+    >
+      {children.map((child, i) => {
+        const d = Math.min(Math.abs(i - active), 3);
+        return (
+          <div
+            key={i}
+            className="snap-center transition-all duration-200 ease-out will-change-transform"
+            style={{
+              opacity: 1 - d * 0.25,
+              transform: `scale(${1 - d * 0.09}) rotateX(${(i - active) * -12}deg)`,
+            }}
+          >
+            {child}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 
 const PRODUCTS = [
