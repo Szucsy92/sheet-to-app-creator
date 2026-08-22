@@ -303,7 +303,7 @@ function Index() {
           </button>
           {pickerOpen && (
             <div className="absolute left-0 top-full z-50 mt-2 w-[190%] origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
-              <div className="flex flex-wrap gap-1.5">
+              <WheelList className="max-h-40 space-y-1">
                 {PRODUCTS.map((p) => (
                   <button
                     key={p.id}
@@ -314,7 +314,7 @@ function Index() {
                       setPickerOpen(false);
                     }}
                     className={
-                      "rounded-full border px-2.5 py-1 text-[13px] transition-colors " +
+                      "w-full rounded-lg border px-2.5 py-1.5 text-center text-[14px] transition-colors " +
                       (p.id === product
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-secondary text-foreground hover:border-primary/50")
@@ -323,7 +323,7 @@ function Index() {
                     {p.name}
                   </button>
                 ))}
-              </div>
+              </WheelList>
               <p className="mt-2 text-[11px] text-muted-foreground">
                 Tipikus sűrűség: {active.range} kg/dm³
               </p>
