@@ -117,6 +117,7 @@ function WheelList({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [pad, setPad] = useState(0);
 
   const recompute = () => {
     const box = boxRef.current;
@@ -124,8 +125,7 @@ function WheelList({
     const mid = box.scrollTop + box.clientHeight / 2;
     let best = 0;
     let bestD = Infinity;
-    Array.from(box.children).forEach((el, i) => {
-      const node = el as HTMLElement;
+    box.querySelectorAll<HTMLElement>("[data-wheel-item]").forEach((node, i) => {
       const c = node.offsetTop + node.offsetHeight / 2;
       const d = Math.abs(c - mid);
       if (d < bestD) {
@@ -136,26 +136,49 @@ function WheelList({
     setActive(best);
   };
 
+  const measure = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    const first = box.querySelector<HTMLElement>("[data-wheel-item]");
+    if (!first) return;
+    setPad(Math.max(0, (box.clientHeight - first.offsetHeight) / 2));
+  };
+
   useEffect(() => {
-    recompute();
+    measure();
+    requestAnimationFrame(recompute);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [children.length]);
+
+  const centerOn = (i: number) => {
+    const box = boxRef.current;
+    if (!box) return;
+    const node = box.querySelectorAll<HTMLElement>("[data-wheel-item]")[i];
+    if (!node) return;
+    box.scrollTo({
+      top: node.offsetTop + node.offsetHeight / 2 - box.clientHeight / 2,
+      behavior: "smooth",
+    });
+  };
 
   return (
     <div
       ref={boxRef}
       onScroll={recompute}
       className={
-        "snap-y snap-mandatory overflow-y-auto overscroll-contain py-1 [perspective:600px] [scrollbar-width:none] " +
+        "snap-y snap-mandatory overflow-y-auto overscroll-contain [perspective:600px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " +
         className
       }
     >
+      <div style={{ height: pad }} aria-hidden />
       {children.map((child, i) => {
         const d = Math.min(Math.abs(i - active), 3);
         return (
           <div
             key={i}
-            className="snap-center transition-all duration-200 ease-out will-change-transform"
+            data-wheel-item
+            onPointerDown={() => centerOn(i)}
+            className="snap-center py-0.5 transition-all duration-200 ease-out will-change-transform"
             style={{
               opacity: 1 - d * 0.25,
               transform: `scale(${1 - d * 0.09}) rotateX(${(i - active) * -12}deg)`,
@@ -165,6 +188,7 @@ function WheelList({
           </div>
         );
       })}
+      <div style={{ height: pad }} aria-hidden />
     </div>
   );
 }
