@@ -53,7 +53,7 @@ function Field({
   delta?: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+    <label className="flex items-center justify-between gap-3 rounded-xl border glass neon-violet-focus transition-shadow px-3.5 py-2.5">
       <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
       </span>
@@ -88,13 +88,13 @@ function ResultCard({
   delta?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/50 bg-secondary px-3.5 py-2.5 shadow-sm">
+    <div className="flex items-center justify-between gap-3 rounded-xl border glass neon-orange px-3.5 py-2.5">
       <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
       </span>
       <span className="flex flex-col items-end">
         <span className="flex items-baseline gap-1">
-          <span className="text-[27px] font-bold text-primary">{value}</span>
+          <span className="text-[27px] font-bold text-primary neon-text">{value}</span>
           <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
         </span>
         {delta && <Delta value={delta} />}
@@ -299,7 +299,7 @@ function Index() {
   }, [density, volume, temp]);
 
   return (
-    <main className="flex min-h-[100dvh] flex-col justify-center bg-background px-3 py-3">
+    <main className="flex min-h-[100dvh] flex-col justify-center px-3 py-3">
       <div className="mx-auto w-full max-w-sm">
         <h1 className="text-[17px] font-bold leading-tight text-foreground">
           15 °C-ra korrigált sűrűség és térfogat
@@ -314,7 +314,7 @@ function Index() {
               setPickerOpen((o) => !o);
               setHistoryOpen(false);
             }}
-            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border border-border bg-card px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
+            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
           >
             <span className="truncate">
               <span className="font-semibold text-foreground">{active.name}</span>
@@ -326,7 +326,7 @@ function Index() {
             </span>
           </button>
           {pickerOpen && (
-            <div className="absolute left-0 top-full z-50 mt-2 w-[190%] origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
+            <div className="absolute left-0 top-full z-50 mt-2 w-[190%] origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150">
               <WheelList className="max-h-40 space-y-1">
                 {PRODUCTS.map((p) => (
                   <button
@@ -362,7 +362,7 @@ function Index() {
               setHistoryOpen((o) => !o);
               setPickerOpen(false);
             }}
-            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border border-border bg-card px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
+            className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
           >
             <span className="truncate">
               Előzmények <span className="font-semibold text-foreground">({history.length})</span>
@@ -374,13 +374,13 @@ function Index() {
             </span>
           </button>
           {historyOpen && (
-            <div className="absolute right-0 top-full z-50 mt-2 w-[190%] origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl duration-150">
+            <div className="absolute right-0 top-full z-50 mt-2 w-[190%] origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150">
               {history.length === 0 && (
                 <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
               )}
               <WheelList className="max-h-56 space-y-2">
                 {history.map((h) => (
-                  <div key={h.id} className="rounded-lg bg-secondary px-2.5 py-2">
+                  <div key={h.id} className="rounded-lg border border-border bg-secondary px-2.5 py-2">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-[11px] text-muted-foreground">
                         {new Date(h.at).toLocaleString("hu-HU", {
@@ -440,7 +440,7 @@ function Index() {
         </div>
 
 
-        <div className="mt-3 h-px bg-border" />
+        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
 
         <div className="mt-3 space-y-2">
           <Field
@@ -469,7 +469,7 @@ function Index() {
           />
         </div>
 
-        <div className="mt-3 h-px bg-border" />
+        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
 
         <div className="mt-3 space-y-2">
           <ResultCard
@@ -510,7 +510,7 @@ function Index() {
               ]);
               
             }}
-            className="mt-2 w-full rounded-xl border border-primary/50 bg-secondary py-2 text-[13px] font-semibold text-primary hover:bg-card"
+            className="mt-2 w-full rounded-xl border glass neon-green py-2 text-[13px] font-semibold text-neon-green hover:bg-secondary"
           >
             Mérés mentése
           </button>
@@ -524,7 +524,7 @@ function Index() {
 
         <Link
           to="/telepites"
-          className="mt-3 block rounded-xl border border-border bg-card px-3 py-2 text-center text-xs text-primary hover:bg-secondary"
+          className="mt-3 block rounded-xl border glass px-3 py-2 text-center text-xs text-primary hover:bg-secondary"
         >
           Telepítés telefonra →
         </Link>
