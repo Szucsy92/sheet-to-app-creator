@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
 
 export const Route = createFileRoute("/")({
@@ -233,6 +234,7 @@ function Index() {
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, []);
+  const { order, saveOrder, resetOrder } = useBlockOrder();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
@@ -298,15 +300,9 @@ function Index() {
     return calculate(d, v, t);
   }, [density, volume, temp]);
 
-  return (
-    <main className="flex min-h-[100dvh] flex-col justify-center px-3 py-3">
-      <div className="mx-auto w-full max-w-sm">
-        <h1 className="text-[17px] font-bold leading-tight text-foreground">
-          15 °C-ra korrigált sűrűség és térfogat
-        </h1>
-        <p className="text-[12px] text-muted-foreground">MSZ 3259 (kőolajtermékek)</p>
-
-        <div className="relative z-40 mt-3 grid grid-cols-2 gap-2">
+  const blocks: Record<string, ReactNode> = {
+    tabs: (
+        <div className="relative z-40 grid grid-cols-2 gap-2">
         <div ref={pickerRef} className="relative">
           <button
             type="button"
@@ -438,11 +434,8 @@ function Index() {
           )}
         </div>
         </div>
-
-
-        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
-
-        <div className="mt-3 space-y-2">
+    ),
+    density: (
           <Field
             label={"mért sűrűség\n(kg/dm³)"}
             value={density}
@@ -450,6 +443,8 @@ function Index() {
             suffix="kg/dm³"
             step="0.001"
           />
+    ),
+    volume: (
           <Field
             label={"mért térfogat\n(dm³)"}
             value={volume}
@@ -457,6 +452,8 @@ function Index() {
             suffix="dm³"
             step="0.1"
           />
+    ),
+    temp: (
           <Field
             label={"mérési hőfok\n(°C)"}
             value={temp}
@@ -467,11 +464,8 @@ function Index() {
               ? { delta: signed(Number.parseFloat(temp) - 15, 1) }
               : {})}
           />
-        </div>
-
-        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
-
-        <div className="mt-3 space-y-2">
+    ),
+    resDensity: (
           <ResultCard
             label={"15 °C-ra korrigált\nsűrűség"}
             value={result.ok ? result.density.toFixed(3) : result.message}
@@ -480,6 +474,8 @@ function Index() {
               ? { delta: signed(result.density - Number.parseFloat(density), 3) }
               : {})}
           />
+    ),
+    resVolume: (
           <ResultCard
             label={"15 °C-ra korrigált\ntérfogat"}
             value={result.ok ? String(result.volume) : result.message}
@@ -488,11 +484,9 @@ function Index() {
               ? { delta: signed(result.volume - Number.parseFloat(volume), 1) }
               : {})}
           />
-
-        </div>
-
-        {result.ok && (
-          <button
+    ),
+    save: result.ok ? (
+<button
             type="button"
             onClick={() => {
               persistHistory([
@@ -510,12 +504,33 @@ function Index() {
               ]);
               
             }}
-            className="mt-2 w-full rounded-xl border glass neon-green py-2 text-[13px] font-semibold text-neon-green hover:bg-secondary"
+            className="w-full rounded-xl border glass neon-green py-2 text-[13px] font-semibold text-neon-green hover:bg-secondary"
           >
             Mérés mentése
           </button>
-        )}
+    ) : null,
+  };
 
+  return (
+    <main className="flex min-h-[100dvh] flex-col justify-center px-3 py-3">
+      <div className="mx-auto w-full max-w-sm">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-[17px] font-bold leading-tight text-foreground">
+              15 °C-ra korrigált sűrűség és térfogat
+            </h1>
+            <p className="text-[12px] text-muted-foreground">MSZ 3259 · hosszan nyomva áthelyezhető</p>
+          </div>
+          <button
+            type="button"
+            onClick={resetOrder}
+            aria-label="Elrendezés visszaállítása"
+            className="shrink-0 rounded-lg border glass px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground"
+          >
+            ↺
+          </button>
+        </div>
+        <SortableBoard order={order} onChange={saveOrder} blocks={blocks} />
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
             A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
@@ -532,4 +547,3 @@ function Index() {
     </main>
   );
 }
-
