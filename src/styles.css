@@ -217,3 +217,31 @@ body {
 @media (max-width: 480px) {
   .grid-cols-2 > .bounce-focus:focus-within { grid-column: span 2 / span 2; }
 }
+
+/* Kétoszlopos mód mobilon: kompakt, függőleges mezők */
+.board-2col .board-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 10px;
+}
+.board-2col .board-label {
+  font-size: 11px;
+  line-height: 1.15;
+  white-space: normal;
+}
+.board-2col .board-value {
+  align-items: flex-end;
+  width: 100%;
+}
+.board-2col .board-value input {
+  width: 100%;
+  font-size: 22px;
+}
+.board-2col .board-value > span:first-child {
+  width: 100%;
+  justify-content: flex-end;
+}
+.board-2col .board-value .text-\[27px\] {
+  font-size: 22px;
+}
