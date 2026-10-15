@@ -116,7 +116,7 @@ export function SortableBoard({
       onDragEnd={onEnd}
     >
       <SortableContext items={visible} strategy={rectSortingStrategy}>
-        <div className={"mt-3 grid gap-2 " + (columns === 2 ? "grid-cols-2" : "grid-cols-1")}>
+        <div className={"mt-3 grid gap-2 " + (columns === 2 ? "board-2col grid-cols-2" : "grid-cols-1")}>
           {visible.map((k) => (
             <Item key={k} id={k} wide={columns === 2 && (k === "tabs" || k === "save")}>
               {blocks[k]}

@@ -54,11 +54,11 @@ function Field({
   delta?: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-3 rounded-xl border glass neon-violet-focus transition-shadow px-3.5 py-2.5">
-      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
+    <label className="board-card flex items-center justify-between gap-3 rounded-xl border glass neon-violet-focus transition-shadow px-3.5 py-2.5">
+      <span className="board-label whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
       </span>
-      <span className="flex flex-col items-end">
+      <span className="board-value flex flex-col items-end">
         <span className="flex items-baseline gap-1">
           <input
             type="number"
@@ -89,11 +89,11 @@ function ResultCard({
   delta?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border glass neon-orange px-3.5 py-2.5">
-      <span className="whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
+    <div className="board-card flex items-center justify-between gap-3 rounded-xl border glass neon-orange px-3.5 py-2.5">
+      <span className="board-label whitespace-pre-line text-[13px] leading-tight text-muted-foreground">
         {label}
       </span>
-      <span className="flex flex-col items-end">
+      <span className="board-value flex flex-col items-end">
         <span className="flex items-baseline gap-1">
           <span className="text-[27px] font-bold text-primary neon-text">{value}</span>
           <span className="shrink-0 text-xs text-muted-foreground">{suffix}</span>
