@@ -12,12 +12,26 @@ import {
   SortableContext,
   arrayMove,
   useSortable,
-  verticalListSortingStrategy,
+  rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 const ORDER_KEY = "suruseg-atszamito-layout";
 export const DEFAULT_ORDER = ["tabs", "density", "volume", "temp", "resDensity", "resVolume", "save"];
+
+const COLS_KEY = "suruseg-atszamito-cols";
+export function useColumns() {
+  const [cols, setCols] = useState<1 | 2>(1);
+  useEffect(() => {
+    if (localStorage.getItem(COLS_KEY) === "2") setCols(2);
+  }, []);
+  const toggle = () => {
+    const n = cols === 1 ? 2 : 1;
+    setCols(n);
+    try { localStorage.setItem(COLS_KEY, String(n)); } catch { /* ignore */ }
+  };
+  return { cols, toggle };
+}
 
 export function useBlockOrder() {
   const [order, setOrder] = useState<string[]>(DEFAULT_ORDER);
@@ -44,7 +58,7 @@ export function useBlockOrder() {
   return { order, saveOrder, resetOrder };
 }
 
-function Item({ id, children }: { id: string; children: ReactNode }) {
+function Item({ id, children, wide }: { id: string; children: ReactNode; wide?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     transition: { duration: 320, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
@@ -56,14 +70,15 @@ function Item({ id, children }: { id: string; children: ReactNode }) {
       {...listeners}
       tabIndex={-1}
       style={{
-        transform: CSS.Transform.toString(transform),
+        transform: CSS.Translate.toString(transform),
         transition,
         zIndex: isDragging ? 60 : id === "tabs" ? 40 : undefined,
         position: "relative",
         touchAction: "manipulation",
       }}
       className={
-        "rounded-xl outline-none transition-[box-shadow,scale] duration-200 " +
+        "bounce-focus rounded-xl outline-none transition-[box-shadow,scale] duration-200 " +
+        (wide ? "col-span-2 " : "") +
         (isDragging ? "scale-[1.04] drag-lift" : "")
       }
     >
@@ -76,7 +91,9 @@ export function SortableBoard({
   order,
   onChange,
   blocks,
+  columns = 1,
 }: {
+  columns?: 1 | 2;
   order: string[];
   onChange: (o: string[]) => void;
   blocks: Record<string, ReactNode>;
@@ -98,10 +115,10 @@ export function SortableBoard({
       onDragStart={() => navigator.vibrate?.(15)}
       onDragEnd={onEnd}
     >
-      <SortableContext items={visible} strategy={verticalListSortingStrategy}>
-        <div className="mt-3 space-y-2">
+      <SortableContext items={visible} strategy={rectSortingStrategy}>
+        <div className={"mt-3 grid gap-2 " + (columns === 2 ? "grid-cols-2" : "grid-cols-1")}>
           {visible.map((k) => (
-            <Item key={k} id={k}>
+            <Item key={k} id={k} wide={columns === 2 && (k === "tabs" || k === "save")}>
               {blocks[k]}
             </Item>
           ))}
