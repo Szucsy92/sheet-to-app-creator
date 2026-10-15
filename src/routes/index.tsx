@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
+import { SortableBoard, useBlockOrder, useColumns } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
 
 export const Route = createFileRoute("/")({
@@ -235,6 +235,7 @@ function Index() {
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, []);
   const { order, saveOrder, resetOrder } = useBlockOrder();
+  const { cols, toggle: toggleCols } = useColumns();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
@@ -521,6 +522,15 @@ function Index() {
             </h1>
             <p className="text-[12px] text-muted-foreground">MSZ 3259 · hosszan nyomva áthelyezhető</p>
           </div>
+          <div className="flex shrink-0 gap-1">
+          <button
+            type="button"
+            onClick={toggleCols}
+            aria-label="Oszlopok váltása"
+            className="rounded-lg border glass px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground"
+          >
+            {cols === 1 ? "▥" : "▤"}
+          </button>
           <button
             type="button"
             onClick={resetOrder}
@@ -529,8 +539,9 @@ function Index() {
           >
             ↺
           </button>
+          </div>
         </div>
-        <SortableBoard order={order} onChange={saveOrder} blocks={blocks} />
+        <SortableBoard order={order} onChange={saveOrder} blocks={blocks} columns={cols} />
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
             A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
