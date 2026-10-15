@@ -17,7 +17,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 
 const ORDER_KEY = "suruseg-atszamito-layout";
-export const DEFAULT_ORDER = ["tabs", "density", "volume", "temp", "resDensity", "resVolume", "save"];
+export const DEFAULT_ORDER = ["product", "history", "density", "volume", "temp", "resDensity", "resVolume", "save", "columns", "reset", "install"];
 
 const COLS_KEY = "suruseg-atszamito-cols";
 export function useColumns() {
@@ -39,8 +39,10 @@ export function useBlockOrder() {
     try {
       const raw = localStorage.getItem(ORDER_KEY);
       if (!raw) return;
-      const saved = JSON.parse(raw) as string[];
-      const valid = saved.filter((k) => DEFAULT_ORDER.includes(k));
+      const saved: unknown = JSON.parse(raw);
+      if (!Array.isArray(saved)) return;
+      const migrated = saved.flatMap((k) => k === "tabs" ? ["product", "history"] : [k]);
+      const valid = [...new Set(migrated.filter((k): k is string => typeof k === "string" && DEFAULT_ORDER.includes(k)))];
       setOrder([...valid, ...DEFAULT_ORDER.filter((k) => !valid.includes(k))]);
     } catch {
       /* ignore */
@@ -58,7 +60,7 @@ export function useBlockOrder() {
   return { order, saveOrder, resetOrder };
 }
 
-function Item({ id, children, wide }: { id: string; children: ReactNode; wide?: boolean }) {
+function Item({ id, children }: { id: string; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     transition: { duration: 320, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
@@ -70,15 +72,14 @@ function Item({ id, children, wide }: { id: string; children: ReactNode; wide?: 
       {...listeners}
       tabIndex={-1}
       style={{
-        transform: CSS.Translate.toString(transform),
+         transform: CSS.Transform.toString(transform),
         transition,
-        zIndex: isDragging ? 60 : id === "tabs" ? 40 : undefined,
+         zIndex: isDragging ? 60 : id === "product" || id === "history" ? 40 : undefined,
         position: "relative",
         touchAction: "manipulation",
       }}
       className={
-        "bounce-focus rounded-xl outline-none transition-[box-shadow,scale] duration-200 " +
-        (wide ? "col-span-2 " : "") +
+         "board-item bounce-focus min-w-0 rounded-xl outline-none transition-[box-shadow,scale] duration-200 " +
         (isDragging ? "scale-[1.04] drag-lift" : "")
       }
     >
@@ -118,7 +119,7 @@ export function SortableBoard({
       <SortableContext items={visible} strategy={rectSortingStrategy}>
         <div className={"mt-3 grid gap-2 " + (columns === 2 ? "board-2col grid-cols-2" : "grid-cols-1")}>
           {visible.map((k) => (
-            <Item key={k} id={k} wide={columns === 2 && (k === "tabs" || k === "save")}>
+            <Item key={k} id={k}>
               {blocks[k]}
             </Item>
           ))}
