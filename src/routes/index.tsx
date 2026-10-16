@@ -492,14 +492,6 @@ function Index() {
               : {})}
           />
     ),
-    columns: (
-      <Button variant="ghost" onClick={toggleCols} aria-label="Oszlopok váltása" title="Oszlopok váltása" className="h-auto w-full rounded-xl border glass py-2 text-muted-foreground">
-        {cols === 1 ? "▥" : "▤"}
-      </Button>
-    ),
-    reset: (
-      <Button variant="ghost" onClick={resetOrder} aria-label="Elrendezés visszaállítása" title="Elrendezés visszaállítása" className="h-auto w-full rounded-xl border glass py-2 text-muted-foreground">↺</Button>
-    ),
     install: (
       <Button variant="ghost" asChild className="h-auto w-full whitespace-normal rounded-xl border glass px-2 py-2 text-center text-xs text-primary">
         <Link to="/telepites">Telepítés telefonra →</Link>
@@ -534,11 +526,19 @@ function Index() {
   return (
     <main className="flex min-h-[100dvh] flex-col justify-start px-3 pt-1 pb-3">
       <div className="mx-auto w-full max-w-sm">
-        <header className="min-w-0">
-          <h1 className="text-[17px] font-bold leading-tight text-foreground">
-            15 °C-ra korrigált sűrűség és térfogat
-          </h1>
-          <p className="text-[12px] text-muted-foreground">MSZ 3259</p>
+        <header className="flex min-w-0 items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-bold leading-tight text-foreground">
+              15 °C-ra korrigált sűrűség és térfogat
+            </h1>
+            <p className="text-[12px] text-muted-foreground">MSZ 3259</p>
+          </div>
+          <div className="flex shrink-0 gap-1.5">
+            <Button variant="ghost" onClick={toggleCols} aria-label="Oszlopok váltása" title="Oszlopok váltása" className="h-9 w-9 rounded-lg border glass p-0 text-muted-foreground">
+              {cols === 1 ? "▥" : "▤"}
+            </Button>
+            <Button variant="ghost" onClick={resetOrder} aria-label="Elrendezés visszaállítása" title="Elrendezés visszaállítása" className="h-9 w-9 rounded-lg border glass p-0 text-muted-foreground">↺</Button>
+          </div>
         </header>
         <SortableBoard
           order={order}
