@@ -76,7 +76,7 @@ export function moveTo(rows: Rows, active: string, target: string, zone: Zone): 
   const without = rows.map((r) => r.filter((k) => k !== active)).filter((r) => r.length);
   const ri = without.findIndex((r) => r.includes(target));
   if (ri < 0) return rows;
-  const row = without[ri];
+  const row = without[ri] ?? [];
   if (zone === "left" || zone === "right") {
     const ok = row.every((k) => isCompact(k) === isCompact(active)) && row.length < maxPerRow(active);
     if (!ok) zone = zone === "left" ? "before" : "after";
