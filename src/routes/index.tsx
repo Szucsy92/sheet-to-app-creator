@@ -235,7 +235,15 @@ function Index() {
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, []);
-  const { order, saveOrder, resetOrder } = useBlockOrder();
+  const { order, hidden, saveOrder, hide, resetOrder } = useBlockOrder();
+  const [pickerUp, setPickerUp] = useState(false);
+  const [historyUp, setHistoryUp] = useState(false);
+  const opensUp = (el: HTMLElement | null, need: number) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    return vh - r.bottom < need && r.top > vh - r.bottom;
+  };
   const { cols, toggle: toggleCols } = useColumns();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
@@ -308,6 +316,7 @@ function Index() {
           <Button variant="ghost"
             type="button"
             onClick={() => {
+              setPickerUp(opensUp(pickerRef.current, 240));
               setPickerOpen((o) => !o);
               setHistoryOpen(false);
             }}
@@ -317,13 +326,13 @@ function Index() {
               <span className="font-semibold text-foreground">{active.name}</span>
             </span>
             <span
-              className={"transition-transform duration-200 " + (pickerOpen ? "rotate-180" : "")}
+              className={"transition-transform duration-200 " + (pickerOpen !== pickerUp ? "rotate-180" : "")}
             >
               ▾
             </span>
           </Button>
           {pickerOpen && (
-            <div data-panel className="board-panel absolute left-0 top-full z-50 mt-2 origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150">
+            <div data-panel className={"board-panel absolute left-0 z-50 animate-in fade-in-0 zoom-in-95 " + (pickerUp ? "bottom-full mb-2 origin-bottom-left slide-in-from-bottom-1" : "top-full mt-2 origin-top-left slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}>
               <WheelList className="max-h-40 space-y-1">
                 {PRODUCTS.map((p) => (
                   <Button variant="ghost"
@@ -357,6 +366,7 @@ function Index() {
           <Button variant="ghost"
             type="button"
             onClick={() => {
+              setHistoryUp(opensUp(historyRef.current, 320));
               setHistoryOpen((o) => !o);
               setPickerOpen(false);
             }}
@@ -366,13 +376,13 @@ function Index() {
               Előzmények <span className="font-semibold text-foreground">({history.length})</span>
             </span>
             <span
-              className={"transition-transform duration-200 " + (historyOpen ? "rotate-180" : "")}
+              className={"transition-transform duration-200 " + (historyOpen !== historyUp ? "rotate-180" : "")}
             >
               ▾
             </span>
           </Button>
           {historyOpen && (
-            <div data-panel className="board-panel absolute right-0 top-full z-50 mt-2 origin-top-right animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150">
+            <div data-panel className={"board-panel absolute right-0 z-50 animate-in fade-in-0 zoom-in-95 " + (historyUp ? "bottom-full mb-2 origin-bottom-right slide-in-from-bottom-1" : "top-full mt-2 origin-top-right slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}>
               {history.length === 0 && (
                 <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
               )}
@@ -530,7 +540,13 @@ function Index() {
           </h1>
           <p className="text-[12px] text-muted-foreground">MSZ 3259</p>
         </header>
-        <SortableBoard order={order} onChange={saveOrder} blocks={blocks} columns={cols} />
+        <SortableBoard
+          order={order}
+          onChange={saveOrder}
+          onRemove={hide}
+          blocks={Object.fromEntries(Object.entries(blocks).filter(([k]) => !hidden.includes(k)))}
+          columns={cols}
+        />
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
             A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
