@@ -534,9 +534,6 @@ function Index() {
             <p className="text-[12px] text-muted-foreground">MSZ 3259</p>
           </div>
           <div className="flex shrink-0 gap-1.5">
-            <Button variant="ghost" onClick={toggleCols} aria-label="Oszlopok váltása" title="Oszlopok váltása" className="h-9 w-9 rounded-lg border glass p-0 text-muted-foreground">
-              {cols === 1 ? "▥" : "▤"}
-            </Button>
             <Button variant="ghost" onClick={resetOrder} aria-label="Elrendezés visszaállítása" title="Elrendezés visszaállítása" className="h-9 w-9 rounded-lg border glass p-0 text-muted-foreground">↺</Button>
           </div>
         </header>
@@ -545,7 +542,6 @@ function Index() {
           onChange={saveOrder}
           onRemove={hide}
           blocks={Object.fromEntries(Object.entries(blocks).filter(([k]) => !hidden.includes(k)))}
-          columns={cols}
         />
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
