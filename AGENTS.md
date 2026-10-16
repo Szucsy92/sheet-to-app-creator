@@ -10,4 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Keep each calculator field and control as its own SortableBoard block with no forced column spans; this allows independent placement in either column. Migrate legacy saved block IDs when the block list changes.
-- Expand only focused numeric fields across mobile columns; selector focus must not move the grid or its floating panels.
+- Two-column mode uses two independent flex columns (alternating order) so heights don't create gaps; dragging uses DragOverlay with no live reflow, and focus only scales fields (no column spans).
+- Hidden blocks (dropped on the bottom trash zone) persist in localStorage; the reset block is undeletable and restores everything.

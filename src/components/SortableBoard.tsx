@@ -1,23 +1,23 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   DndContext,
+  DragOverlay,
   closestCenter,
   MouseSensor,
   TouchSensor,
+  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  rectSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { SortableContext, arrayMove, useSortable } from "@dnd-kit/sortable";
 
 const ORDER_KEY = "suruseg-atszamito-layout";
+const HIDDEN_KEY = "suruseg-atszamito-hidden";
 export const DEFAULT_ORDER = ["product", "history", "density", "volume", "temp", "resDensity", "resVolume", "save", "columns", "reset", "install"];
+const UNDELETABLE = ["reset"];
+const TRASH_ID = "__trash__";
 
 const COLS_KEY = "suruseg-atszamito-cols";
 export function useColumns() {
@@ -35,36 +35,44 @@ export function useColumns() {
 
 export function useBlockOrder() {
   const [order, setOrder] = useState<string[]>(DEFAULT_ORDER);
+  const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(ORDER_KEY);
-      if (!raw) return;
-      const saved: unknown = JSON.parse(raw);
-      if (!Array.isArray(saved)) return;
-      const migrated = saved.flatMap((k) => k === "tabs" ? ["product", "history"] : [k]);
-      const valid = [...new Set(migrated.filter((k): k is string => typeof k === "string" && DEFAULT_ORDER.includes(k)))];
-      setOrder([...valid, ...DEFAULT_ORDER.filter((k) => !valid.includes(k))]);
+      if (raw) {
+        const saved: unknown = JSON.parse(raw);
+        if (Array.isArray(saved)) {
+          const migrated = saved.flatMap((k) => (k === "tabs" ? ["product", "history"] : [k]));
+          const valid = [...new Set(migrated.filter((k): k is string => typeof k === "string" && DEFAULT_ORDER.includes(k)))];
+          setOrder([...valid, ...DEFAULT_ORDER.filter((k) => !valid.includes(k))]);
+        }
+      }
+      const h: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]");
+      if (Array.isArray(h)) setHidden(h.filter((k): k is string => typeof k === "string" && !UNDELETABLE.includes(k)));
     } catch {
       /* ignore */
     }
   }, []);
   const saveOrder = (o: string[]) => {
     setOrder(o);
-    try {
-      localStorage.setItem(ORDER_KEY, JSON.stringify(o));
-    } catch {
-      /* ignore */
-    }
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(o)); } catch { /* ignore */ }
   };
-  const resetOrder = () => saveOrder(DEFAULT_ORDER);
-  return { order, saveOrder, resetOrder };
+  const saveHidden = (h: string[]) => {
+    setHidden(h);
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); } catch { /* ignore */ }
+  };
+  const hide = (id: string) => {
+    if (!UNDELETABLE.includes(id) && !hidden.includes(id)) saveHidden([...hidden, id]);
+  };
+  const resetOrder = () => {
+    saveOrder(DEFAULT_ORDER);
+    saveHidden([]);
+  };
+  return { order, hidden, saveOrder, hide, resetOrder };
 }
 
 function Item({ id, children }: { id: string; children: ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-    transition: { duration: 320, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
-  });
+  const { attributes, listeners, setNodeRef, isDragging, isOver } = useSortable({ id });
   return (
     <div
       ref={setNodeRef}
@@ -72,15 +80,14 @@ function Item({ id, children }: { id: string; children: ReactNode }) {
       {...listeners}
       tabIndex={-1}
       style={{
-         transform: CSS.Transform.toString(transform),
-        transition,
-         zIndex: isDragging ? 60 : id === "product" || id === "history" ? 40 : undefined,
+        zIndex: id === "product" || id === "history" ? 40 : undefined,
         position: "relative",
         touchAction: "manipulation",
       }}
       className={
-         "board-item bounce-focus min-w-0 rounded-xl outline-none transition-[box-shadow,scale] duration-200 " +
-        (isDragging ? "scale-[1.04] drag-lift" : "")
+        "board-item bounce-focus min-w-0 rounded-xl outline-none transition-[opacity,box-shadow] duration-200 " +
+        (isDragging ? "opacity-30" : "") +
+        (isOver && !isDragging ? " drop-target" : "")
       }
     >
       {children}
@@ -88,43 +95,85 @@ function Item({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+function Trash({ visible }: { visible: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: TRASH_ID });
+  return (
+    <div
+      ref={setNodeRef}
+      aria-hidden={!visible}
+      className={
+        "trash-zone fixed inset-x-0 bottom-0 z-[70] flex h-20 items-center justify-center gap-2 text-sm font-semibold transition-all duration-300 " +
+        (visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0") +
+        (isOver ? " trash-over" : "")
+      }
+    >
+      <span className="text-xl">🗑</span> Elengedve eltávolítás
+    </div>
+  );
+}
+
 export function SortableBoard({
   order,
   onChange,
+  onRemove,
   blocks,
   columns = 1,
 }: {
   columns?: 1 | 2;
   order: string[];
   onChange: (o: string[]) => void;
+  onRemove: (id: string) => void;
   blocks: Record<string, ReactNode>;
 }) {
+  const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { delay: 350, tolerance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
   );
   const visible = order.filter((k) => blocks[k]);
+  const onStart = (e: DragStartEvent) => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    setActiveId(String(e.active.id));
+    navigator.vibrate?.(15);
+  };
   const onEnd = (e: DragEndEvent) => {
+    setActiveId(null);
     const { active, over } = e;
     if (!over || active.id === over.id) return;
+    if (over.id === TRASH_ID) {
+      navigator.vibrate?.([20, 40, 20]);
+      onRemove(String(active.id));
+      return;
+    }
     onChange(arrayMove(order, order.indexOf(String(active.id)), order.indexOf(String(over.id))));
   };
+  const render = (list: string[]) => list.map((k) => <Item key={k} id={k}>{blocks[k]}</Item>);
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      onDragStart={() => navigator.vibrate?.(15)}
+      onDragStart={onStart}
       onDragEnd={onEnd}
+      onDragCancel={() => setActiveId(null)}
     >
-      <SortableContext items={visible} strategy={rectSortingStrategy}>
-        <div className={"mt-3 grid gap-2 " + (columns === 2 ? "board-2col grid-cols-2" : "grid-cols-1")}>
-          {visible.map((k) => (
-            <Item key={k} id={k}>
-              {blocks[k]}
-            </Item>
-          ))}
-        </div>
+      <SortableContext items={visible} strategy={() => null}>
+        {columns === 2 ? (
+          <div className="board-2col mt-3 grid grid-cols-2 items-start gap-2">
+            <div className="flex min-w-0 flex-col gap-2">{render(visible.filter((_, i) => i % 2 === 0))}</div>
+            <div className="flex min-w-0 flex-col gap-2">{render(visible.filter((_, i) => i % 2 === 1))}</div>
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-col gap-2">{render(visible)}</div>
+        )}
       </SortableContext>
+      <DragOverlay dropAnimation={{ duration: 280, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
+        {activeId && blocks[activeId] ? (
+          <div className={"drag-lift scale-[1.04] rounded-xl " + (columns === 2 ? "board-2col-item" : "")}>
+            {blocks[activeId]}
+          </div>
+        ) : null}
+      </DragOverlay>
+      <Trash visible={activeId !== null && !UNDELETABLE.includes(activeId)} />
     </DndContext>
   );
 }
