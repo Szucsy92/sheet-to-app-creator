@@ -1,96 +1,111 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
+  pointerWithin,
   closestCenter,
   MouseSensor,
   TouchSensor,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragStartEvent,
-  type DragOverEvent,
 } from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable } from "@dnd-kit/sortable";
+import { useSortable, SortableContext } from "@dnd-kit/sortable";
 
-const ORDER_KEY = "suruseg-atszamito-layout";
+const ORDER_KEY = "suruseg-atszamito-rows";
+const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
 const HIDDEN_KEY = "suruseg-atszamito-hidden";
 export const DEFAULT_ORDER = ["product", "history", "density", "volume", "temp", "resDensity", "resVolume", "save", "install"];
-const UNDELETABLE: string[] = [];
+const DEFAULT_ROWS = DEFAULT_ORDER.map((k) => [k]);
 const COMPACT = ["product", "history", "save", "install"];
 const TRASH_ID = "__trash__";
 
-const COLS_KEY = "suruseg-atszamito-cols";
-export function useColumns() {
-  const [cols, setCols] = useState<1 | 2>(1);
-  useEffect(() => {
-    if (localStorage.getItem(COLS_KEY) === "2") setCols(2);
-  }, []);
-  const toggle = () => {
-    const n = cols === 1 ? 2 : 1;
-    setCols(n);
-    try { localStorage.setItem(COLS_KEY, String(n)); } catch { /* ignore */ }
-  };
-  return { cols, toggle };
+export type Rows = string[][];
+const isCompact = (id: string) => COMPACT.includes(id);
+const maxPerRow = (id: string) => (isCompact(id) ? 3 : 2);
+
+/** Sorok normalizálása: ismeretlen/duplikált kulcsok ki, hiányzók a végére, üres sorok ki. */
+export function normalizeRows(raw: unknown): Rows {
+  const seen = new Set<string>();
+  const rows: Rows = [];
+  if (Array.isArray(raw)) {
+    for (const r of raw) {
+      const arr = (Array.isArray(r) ? r : [r]).flatMap((k) => (k === "tabs" ? ["product", "history"] : [k]));
+      const row = arr.filter((k): k is string => typeof k === "string" && DEFAULT_ORDER.includes(k) && !seen.has(k));
+      row.forEach((k) => seen.add(k));
+      if (row.length) rows.push(row);
+    }
+  }
+  for (const k of DEFAULT_ORDER) if (!seen.has(k)) rows.push([k]);
+  return rows;
 }
 
 export function useBlockOrder() {
-  const [order, setOrder] = useState<string[]>(DEFAULT_ORDER);
+  const [rows, setRows] = useState<Rows>(DEFAULT_ROWS);
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(ORDER_KEY);
-      if (raw) {
-        const saved: unknown = JSON.parse(raw);
-        if (Array.isArray(saved)) {
-          const migrated = saved.flatMap((k) => (k === "tabs" ? ["product", "history"] : [k]));
-          const valid = [...new Set(migrated.filter((k): k is string => typeof k === "string" && DEFAULT_ORDER.includes(k)))];
-          setOrder([...valid, ...DEFAULT_ORDER.filter((k) => !valid.includes(k))]);
-        }
-      }
+      const raw = localStorage.getItem(ORDER_KEY) ?? localStorage.getItem(LEGACY_ORDER_KEY);
+      if (raw) setRows(normalizeRows(JSON.parse(raw)));
       const h: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]");
-      if (Array.isArray(h)) setHidden(h.filter((k): k is string => typeof k === "string" && !UNDELETABLE.includes(k)));
-    } catch {
-      /* ignore */
-    }
+      if (Array.isArray(h)) setHidden(h.filter((k): k is string => typeof k === "string"));
+    } catch { /* ignore */ }
   }, []);
-  const saveOrder = (o: string[]) => {
-    setOrder(o);
-    try { localStorage.setItem(ORDER_KEY, JSON.stringify(o)); } catch { /* ignore */ }
+  const saveOrder = (r: Rows) => {
+    setRows(r);
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(r)); } catch { /* ignore */ }
   };
   const saveHidden = (h: string[]) => {
     setHidden(h);
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); } catch { /* ignore */ }
   };
-  const hide = (id: string) => {
-    if (!UNDELETABLE.includes(id) && !hidden.includes(id)) saveHidden([...hidden, id]);
-  };
-  const resetOrder = () => {
-    saveOrder(DEFAULT_ORDER);
-    saveHidden([]);
-  };
-  return { order, hidden, saveOrder, hide, resetOrder };
+  const hide = (id: string) => { if (!hidden.includes(id)) saveHidden([...hidden, id]); };
+  const resetOrder = () => { saveOrder(DEFAULT_ROWS); saveHidden([]); };
+  return { order: rows, hidden, saveOrder, hide, resetOrder };
 }
 
-function Item({ id, children }: { id: string; children: ReactNode }) {
-  const { attributes, listeners, setNodeRef, isDragging, isOver } = useSortable({ id });
+type Zone = "left" | "right" | "before" | "after";
+
+/** Az aktív elem áthelyezése a cél elemhez képest. */
+export function moveTo(rows: Rows, active: string, target: string, zone: Zone): Rows {
+  if (active === target) return rows;
+  const without = rows.map((r) => r.filter((k) => k !== active)).filter((r) => r.length);
+  const ri = without.findIndex((r) => r.includes(target));
+  if (ri < 0) return rows;
+  const row = without[ri];
+  if (zone === "left" || zone === "right") {
+    const ok = row.every((k) => isCompact(k) === isCompact(active)) && row.length < maxPerRow(active);
+    if (!ok) zone = zone === "left" ? "before" : "after";
+    else {
+      const ci = row.indexOf(target) + (zone === "right" ? 1 : 0);
+      const nr = [...row.slice(0, ci), active, ...row.slice(ci)];
+      return [...without.slice(0, ri), nr, ...without.slice(ri + 1)];
+    }
+  }
+  const at = zone === "before" ? ri : ri + 1;
+  return [...without.slice(0, at), [active], ...without.slice(at)];
+}
+
+const same = (a: Rows, b: Rows) => JSON.stringify(a) === JSON.stringify(b);
+
+function Item({ id, narrow, children }: { id: string; narrow: boolean; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useSortable({ id });
   return (
     <div
       ref={setNodeRef}
       {...attributes}
       {...listeners}
       tabIndex={-1}
-      style={{
-        zIndex: id === "product" || id === "history" ? 40 : undefined,
-        position: "relative",
-        touchAction: "manipulation",
-      }}
+      style={{ zIndex: id === "product" || id === "history" ? 40 : undefined, position: "relative", touchAction: "manipulation" }}
       className={
-        (COMPACT.includes(id) ? "size-compact " : "size-card ") +
-        "board-item bounce-focus min-w-0 rounded-xl outline-none transition-[opacity,box-shadow] duration-200 " +
-        (isDragging ? "opacity-30" : "") +
-        (isOver && !isDragging ? " drop-target" : "")
+        (isCompact(id) ? "size-compact " : "size-card ") +
+        (narrow ? "board-2col " : "") +
+        "board-item bounce-focus min-w-0 flex-1 basis-0 rounded-xl outline-none " +
+        (isDragging ? "board-ghost" : "")
       }
     >
       {children}
@@ -105,7 +120,7 @@ function Trash({ visible }: { visible: boolean }) {
       ref={setNodeRef}
       aria-hidden={!visible}
       className={
-        "trash-zone fixed inset-x-0 bottom-0 z-[70] flex h-20 items-center justify-center gap-2 text-sm font-semibold transition-all duration-300 " +
+        "trash-zone fixed inset-x-0 bottom-0 z-[70] flex h-20 items-center justify-center text-sm font-semibold transition-all duration-300 " +
         (visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0") +
         (isOver ? " trash-over" : "")
       }
@@ -115,81 +130,89 @@ function Trash({ visible }: { visible: boolean }) {
   );
 }
 
+const collision: CollisionDetection = (args) => {
+  const p = pointerWithin(args);
+  return p.length ? p : closestCenter(args);
+};
+
 export function SortableBoard({
   order,
   onChange,
   onRemove,
   blocks,
-  columns = 1,
 }: {
-  columns?: 1 | 2;
-  order: string[];
-  onChange: (o: string[]) => void;
+  order: Rows;
+  onChange: (r: Rows) => void;
   onRemove: (id: string) => void;
   blocks: Record<string, ReactNode>;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [overlayW, setOverlayW] = useState<number | null>(null);
+  const [live, setLive] = useState<Rows | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { delay: 350, tolerance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
   );
-  const [live, setLive] = useState<string[] | null>(null);
   const cur = live ?? order;
-  const visible = cur.filter((k) => blocks[k]);
-  const onOver = (e: DragOverEvent) => {
-    const { active, over } = e;
-    if (!over || over.id === TRASH_ID || active.id === over.id) return;
-    const a = cur.indexOf(String(active.id)), b = cur.indexOf(String(over.id));
-    if (a < 0 || b < 0) return;
-    navigator.vibrate?.(5);
-    setLive(arrayMove(cur, a, b));
-  };
+  const rows = cur.map((r) => r.filter((k) => blocks[k])).filter((r) => r.length);
+
   const onStart = (e: DragStartEvent) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
+    const ev = e.activatorEvent as MouseEvent & TouchEvent;
+    const t = ev.touches?.[0] ?? ev;
+    start.current = { x: t.clientX, y: t.clientY };
+    setOverlayW(e.active.rect.current.initial?.width ?? null);
     setActiveId(String(e.active.id));
     setLive(order);
     navigator.vibrate?.(15);
   };
+  const onMove = (e: DragMoveEvent) => {
+    const { active, over, delta } = e;
+    if (!over || !start.current || over.id === TRASH_ID || over.id === active.id) return;
+    const x = start.current.x + delta.x, y = start.current.y + delta.y;
+    const r = over.rect;
+    const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+    const zone: Zone = fx < 0.28 ? "left" : fx > 0.72 ? "right" : fy < 0.5 ? "before" : "after";
+    const next = moveTo(cur, String(active.id), String(over.id), zone);
+    if (!same(next, cur)) {
+      navigator.vibrate?.(5);
+      setLive(next);
+    }
+  };
+  const finish = () => { setActiveId(null); setLive(null); start.current = null; };
   const onEnd = (e: DragEndEvent) => {
-    setActiveId(null);
-    const { active, over } = e;
     const final = live ?? order;
-    setLive(null);
-    if (over?.id === TRASH_ID) {
+    finish();
+    if (e.over?.id === TRASH_ID) {
       navigator.vibrate?.([20, 40, 20]);
-      onRemove(String(active.id));
+      onRemove(String(e.active.id));
       return;
     }
-    if (final !== order) onChange(final);
+    if (!same(final, order)) onChange(final);
   };
-  const render = (list: string[]) => list.map((k) => <Item key={k} id={k}>{blocks[k]}</Item>);
+
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragStart={onStart}
-      onDragOver={onOver}
-      onDragEnd={onEnd}
-      onDragCancel={() => { setActiveId(null); setLive(null); }}
-    >
-      <SortableContext items={visible} strategy={() => null}>
-        {columns === 2 ? (
-          <div className="board-2col mt-3 grid grid-cols-2 items-start gap-2">
-            <div className="flex min-w-0 flex-col gap-2">{render(visible.filter((_, i) => i % 2 === 0))}</div>
-            <div className="flex min-w-0 flex-col gap-2">{render(visible.filter((_, i) => i % 2 === 1))}</div>
-          </div>
-        ) : (
-          <div className="mt-3 flex flex-col gap-2">{render(visible)}</div>
-        )}
+    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={finish}>
+      <SortableContext items={rows.flat()} strategy={() => null}>
+        <div className="mt-3 flex flex-col gap-2">
+          {rows.map((row) => (
+            <div key={row.join("|")} className="board-row flex items-start gap-2">
+              {row.map((k) => (
+                <Item key={k} id={k} narrow={row.length > 1}>{blocks[k]}</Item>
+              ))}
+            </div>
+          ))}
+        </div>
       </SortableContext>
       <DragOverlay dropAnimation={{ duration: 280, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
         {activeId && blocks[activeId] ? (
-          <div className={"drag-lift scale-[1.04] rounded-xl " + (COMPACT.includes(activeId) ? "size-compact" : "size-card") + (columns === 2 ? " board-2col" : "")}>
+          <div style={{ width: overlayW ?? undefined }} className={"drag-lift scale-[1.04] rounded-xl " + (isCompact(activeId) ? "size-compact" : "size-card")}>
             {blocks[activeId]}
           </div>
         ) : null}
       </DragOverlay>
-      <Trash visible={activeId !== null && !UNDELETABLE.includes(activeId)} />
+      <Trash visible={activeId !== null} />
     </DndContext>
   );
 }
