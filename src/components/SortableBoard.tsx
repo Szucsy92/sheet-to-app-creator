@@ -10,13 +10,15 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
+  type DragOverEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable } from "@dnd-kit/sortable";
 
 const ORDER_KEY = "suruseg-atszamito-layout";
 const HIDDEN_KEY = "suruseg-atszamito-hidden";
-export const DEFAULT_ORDER = ["product", "history", "density", "volume", "temp", "resDensity", "resVolume", "save", "columns", "reset", "install"];
-const UNDELETABLE = ["reset"];
+export const DEFAULT_ORDER = ["product", "history", "density", "volume", "temp", "resDensity", "resVolume", "save", "install"];
+const UNDELETABLE: string[] = [];
+const COMPACT = ["product", "history", "save", "install"];
 const TRASH_ID = "__trash__";
 
 const COLS_KEY = "suruseg-atszamito-cols";
@@ -85,6 +87,7 @@ function Item({ id, children }: { id: string; children: ReactNode }) {
         touchAction: "manipulation",
       }}
       className={
+        (COMPACT.includes(id) ? "size-compact " : "size-card ") +
         "board-item bounce-focus min-w-0 rounded-xl outline-none transition-[opacity,box-shadow] duration-200 " +
         (isDragging ? "opacity-30" : "") +
         (isOver && !isDragging ? " drop-target" : "")
@@ -107,7 +110,7 @@ function Trash({ visible }: { visible: boolean }) {
         (isOver ? " trash-over" : "")
       }
     >
-      <span className="text-xl">🗑</span> Elengedve eltávolítás
+      Elengedve eltávolítás
     </div>
   );
 }
@@ -130,22 +133,34 @@ export function SortableBoard({
     useSensor(MouseSensor, { activationConstraint: { delay: 350, tolerance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
   );
-  const visible = order.filter((k) => blocks[k]);
+  const [live, setLive] = useState<string[] | null>(null);
+  const cur = live ?? order;
+  const visible = cur.filter((k) => blocks[k]);
+  const onOver = (e: DragOverEvent) => {
+    const { active, over } = e;
+    if (!over || over.id === TRASH_ID || active.id === over.id) return;
+    const a = cur.indexOf(String(active.id)), b = cur.indexOf(String(over.id));
+    if (a < 0 || b < 0) return;
+    navigator.vibrate?.(5);
+    setLive(arrayMove(cur, a, b));
+  };
   const onStart = (e: DragStartEvent) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
     setActiveId(String(e.active.id));
+    setLive(order);
     navigator.vibrate?.(15);
   };
   const onEnd = (e: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = e;
-    if (!over || active.id === over.id) return;
-    if (over.id === TRASH_ID) {
+    const final = live ?? order;
+    setLive(null);
+    if (over?.id === TRASH_ID) {
       navigator.vibrate?.([20, 40, 20]);
       onRemove(String(active.id));
       return;
     }
-    onChange(arrayMove(order, order.indexOf(String(active.id)), order.indexOf(String(over.id))));
+    if (final !== order) onChange(final);
   };
   const render = (list: string[]) => list.map((k) => <Item key={k} id={k}>{blocks[k]}</Item>);
   return (
@@ -153,8 +168,9 @@ export function SortableBoard({
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={onStart}
+      onDragOver={onOver}
       onDragEnd={onEnd}
-      onDragCancel={() => setActiveId(null)}
+      onDragCancel={() => { setActiveId(null); setLive(null); }}
     >
       <SortableContext items={visible} strategy={() => null}>
         {columns === 2 ? (
@@ -168,7 +184,7 @@ export function SortableBoard({
       </SortableContext>
       <DragOverlay dropAnimation={{ duration: 280, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
         {activeId && blocks[activeId] ? (
-          <div className={"drag-lift scale-[1.04] rounded-xl " + (columns === 2 ? "board-2col-item" : "")}>
+          <div className={"drag-lift scale-[1.04] rounded-xl " + (COMPACT.includes(activeId) ? "size-compact" : "size-card") + (columns === 2 ? " board-2col" : "")}>
             {blocks[activeId]}
           </div>
         ) : null}
