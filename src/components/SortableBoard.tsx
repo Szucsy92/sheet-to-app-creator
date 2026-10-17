@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -15,6 +15,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useSortable, SortableContext } from "@dnd-kit/sortable";
+import { createTrashRevealGate } from "@/lib/trash-reveal";
 
 const ORDER_KEY = "suruseg-atszamito-rows-v2";
 const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
@@ -115,14 +116,14 @@ function Item({ id, narrow, children }: { id: string; narrow: boolean; children:
 }
 
 function Trash({ visible }: { visible: boolean }) {
-  const { setNodeRef, isOver } = useDroppable({ id: TRASH_ID });
+  const { setNodeRef, isOver } = useDroppable({ id: TRASH_ID, disabled: !visible });
   return (
     <div
       ref={setNodeRef}
       aria-hidden={!visible}
       className={
-        "trash-zone fixed inset-x-0 bottom-0 z-[70] flex h-20 items-center justify-center text-sm font-semibold transition-all duration-300 " +
-        (visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0") +
+        "trash-zone fixed inset-x-0 bottom-0 z-[70] flex h-20 items-center justify-center text-sm font-semibold transition-all duration-500 " +
+        (visible ? "translate-y-0 opacity-40" : "pointer-events-none translate-y-full opacity-0") +
         (isOver ? " trash-over" : "")
       }
     >
@@ -149,6 +150,13 @@ export function SortableBoard({
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overlayW, setOverlayW] = useState<number | null>(null);
+  const [trashVisible, setTrashVisible] = useState(false);
+  const trashReady = useRef(false);
+  const trashGate = useMemo(() => createTrashRevealGate((visible) => {
+    trashReady.current = visible;
+    setTrashVisible(visible);
+  }), []);
+  useEffect(() => () => trashGate.reset(), [trashGate]);
   const boardRef = useRef<HTMLDivElement>(null);
   const previousRects = useRef(new Map<string, DOMRect>());
   const dragGeometry = useRef({ width: 0, anchor: 0.5 });
@@ -182,7 +190,7 @@ export function SortableBoard({
       if (Math.abs(x) + Math.abs(y) < 1) continue;
       element.animate(
         [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
-        { duration: 440, easing: "cubic-bezier(0.22, 1.3, 0.36, 1)" },
+        { duration: 620, easing: "cubic-bezier(0.2, 1.12, 0.32, 1)" },
       );
     }
     previousRects.current = nextRects;
@@ -195,6 +203,8 @@ export function SortableBoard({
     const ev = e.activatorEvent as MouseEvent & TouchEvent;
     const t = ev.touches?.[0] ?? ev;
     start.current = { x: t.clientX, y: t.clientY };
+    trashGate.reset();
+    trashGate.update(t.clientY, window.innerHeight);
     dragTargets.current = new Map(previousRects.current);
     const rect = e.active.rect.current.initial;
     dragGeometry.current = {
@@ -208,8 +218,10 @@ export function SortableBoard({
   };
   const onMove = (e: DragMoveEvent) => {
     const { active, over, delta } = e;
-    if (!over || !start.current || over.id === TRASH_ID) return;
+    if (!start.current) return;
     const x = start.current.x + delta.x, y = start.current.y + delta.y;
+    trashGate.update(y, window.innerHeight);
+    if (!over || over.id === TRASH_ID) return;
     // Keep the target stable while its neighbours animate out of the way.
     const originalTarget = Array.from(dragTargets.current).find(([id, rect]) =>
       id !== String(active.id) && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
@@ -225,11 +237,12 @@ export function SortableBoard({
       setLive(next);
     }
   };
-  const finish = () => { setActiveId(null); setLive(null); start.current = null; };
+  const finish = () => { trashGate.reset(); setActiveId(null); setLive(null); start.current = null; };
   const onEnd = (e: DragEndEvent) => {
     const final = live ?? order;
+    const shouldRemove = trashReady.current && e.over?.id === TRASH_ID;
     finish();
-    if (e.over?.id === TRASH_ID) {
+    if (shouldRemove) {
       navigator.vibrate?.([20, 40, 20]);
       onRemove(String(e.active.id));
       return;
@@ -250,7 +263,7 @@ export function SortableBoard({
           ))}
         </div>
       </SortableContext>
-      <DragOverlay dropAnimation={{ duration: 280, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
+      <DragOverlay dropAnimation={{ duration: 460, easing: "cubic-bezier(0.2, 1.12, 0.32, 1)" }}>
         {activeId && blocks[activeId] ? (
           <div
             data-drag-preview
@@ -264,7 +277,7 @@ export function SortableBoard({
           </div>
         ) : null}
       </DragOverlay>
-      <Trash visible={activeId !== null} />
+      <Trash visible={trashVisible} />
     </DndContext>
   );
 }
