@@ -157,6 +157,21 @@ export function SortableBoard({
     setTrashVisible(visible);
   }), []);
   useEffect(() => () => trashGate.reset(), [trashGate]);
+  useEffect(() => {
+    if (activeId === null) return;
+    // Screen coordinates stay accurate even when dragging auto-scrolls the page.
+    const onMouseMove = (event: MouseEvent) => trashGate.update(event.clientY, window.innerHeight);
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touch) trashGate.update(touch.clientY, window.innerHeight);
+    };
+    document.addEventListener("mousemove", onMouseMove, true);
+    document.addEventListener("touchmove", onTouchMove, true);
+    return () => {
+      document.removeEventListener("mousemove", onMouseMove, true);
+      document.removeEventListener("touchmove", onTouchMove, true);
+    };
+  }, [activeId, trashGate]);
   const boardRef = useRef<HTMLDivElement>(null);
   const previousRects = useRef(new Map<string, DOMRect>());
   const dragGeometry = useRef({ width: 0, anchor: 0.5 });
@@ -220,7 +235,6 @@ export function SortableBoard({
     const { active, over, delta } = e;
     if (!start.current) return;
     const x = start.current.x + delta.x, y = start.current.y + delta.y;
-    trashGate.update(y, window.innerHeight);
     if (!over || over.id === TRASH_ID) return;
     // Keep the target stable while its neighbours animate out of the way.
     const originalTarget = Array.from(dragTargets.current).find(([id, rect]) =>
