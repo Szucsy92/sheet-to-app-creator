@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -97,6 +97,7 @@ function Item({ id, narrow, children }: { id: string; narrow: boolean; children:
   return (
     <div
       ref={setNodeRef}
+      data-block-id={id}
       {...attributes}
       {...listeners}
       tabIndex={-1}
@@ -148,6 +149,9 @@ export function SortableBoard({
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overlayW, setOverlayW] = useState<number | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const previousRects = useRef(new Map<string, DOMRect>());
+  const dragGeometry = useRef({ width: 0, anchor: 0.5 });
   const [live, setLive] = useState<Rows | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const sensors = useSensors(
@@ -156,13 +160,46 @@ export function SortableBoard({
   );
   const cur = live ?? order;
   const rows = cur.map((r) => r.filter((k) => blocks[k])).filter((r) => r.length);
+  const activeRow = rows.find((row) => activeId !== null && row.includes(activeId));
+  const overlayNarrow = (activeRow?.length ?? 1) > 1;
+
+  useLayoutEffect(() => {
+    const elements = boardRef.current?.querySelectorAll<HTMLElement>("[data-block-id]");
+    if (!elements) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const nextRects = new Map<string, DOMRect>();
+    for (const element of elements) {
+      const id = element.dataset.blockId;
+      if (!id) continue;
+      element.getAnimations().forEach((animation) => animation.cancel());
+      const rect = element.getBoundingClientRect();
+      nextRects.set(id, rect);
+      const previous = previousRects.current.get(id);
+      if (!previous || id === activeId || reducedMotion) continue;
+      const x = previous.left - rect.left;
+      const y = previous.top - rect.top;
+      if (Math.abs(x) + Math.abs(y) < 1) continue;
+      element.animate(
+        [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
+        { duration: 440, easing: "cubic-bezier(0.22, 1.3, 0.36, 1)" },
+      );
+    }
+    previousRects.current = nextRects;
+    const activeElement = activeId ? Array.from(elements).find((element) => element.dataset.blockId === activeId) : undefined;
+    if (activeElement) setOverlayW(activeElement.getBoundingClientRect().width);
+  }, [live, order, activeId, blocks]);
 
   const onStart = (e: DragStartEvent) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
     const ev = e.activatorEvent as MouseEvent & TouchEvent;
     const t = ev.touches?.[0] ?? ev;
     start.current = { x: t.clientX, y: t.clientY };
-    setOverlayW(e.active.rect.current.initial?.width ?? null);
+    const rect = e.active.rect.current.initial;
+    dragGeometry.current = {
+      width: rect?.width ?? 0,
+      anchor: rect ? Math.max(0, Math.min(1, (t.clientX - rect.left) / rect.width)) : 0.5,
+    };
+    setOverlayW(rect?.width ?? null);
     setActiveId(String(e.active.id));
     setLive(order);
     navigator.vibrate?.(15);
@@ -195,7 +232,7 @@ export function SortableBoard({
   return (
     <DndContext id="board" sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={finish}>
       <SortableContext items={rows.flat()} strategy={() => null}>
-        <div className="mt-3 flex flex-col gap-2">
+        <div ref={boardRef} className="mt-3 flex flex-col gap-2">
           {rows.map((row) => (
             <div key={row.join("|")} className="board-row flex items-start gap-2">
               {row.map((k) => (
@@ -207,7 +244,14 @@ export function SortableBoard({
       </SortableContext>
       <DragOverlay dropAnimation={{ duration: 280, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
         {activeId && blocks[activeId] ? (
-          <div style={{ width: overlayW ?? undefined }} className={"drag-lift scale-[1.04] rounded-xl " + (isCompact(activeId) ? "size-compact" : "size-card")}>
+          <div
+            data-drag-preview
+            style={{
+              width: overlayW ?? undefined,
+              marginLeft: (dragGeometry.current.width - (overlayW ?? dragGeometry.current.width)) * dragGeometry.current.anchor,
+            }}
+            className={"drag-lift drag-preview rounded-xl " + (overlayNarrow ? "board-2col " : "") + (isCompact(activeId) ? "size-compact" : "size-card")}
+          >
             {blocks[activeId]}
           </div>
         ) : null}
