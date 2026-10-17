@@ -152,6 +152,7 @@ export function SortableBoard({
   const boardRef = useRef<HTMLDivElement>(null);
   const previousRects = useRef(new Map<string, DOMRect>());
   const dragGeometry = useRef({ width: 0, anchor: 0.5 });
+  const dragTargets = useRef(new Map<string, DOMRect>());
   const [live, setLive] = useState<Rows | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const sensors = useSensors(
@@ -169,7 +170,7 @@ export function SortableBoard({
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nextRects = new Map<string, DOMRect>();
     for (const element of elements) {
-      const id = element.dataset.blockId;
+      const id = element.dataset['blockId'];
       if (!id) continue;
       element.getAnimations().forEach((animation) => animation.cancel());
       const rect = element.getBoundingClientRect();
@@ -185,7 +186,7 @@ export function SortableBoard({
       );
     }
     previousRects.current = nextRects;
-    const activeElement = activeId ? Array.from(elements).find((element) => element.dataset.blockId === activeId) : undefined;
+    const activeElement = activeId ? Array.from(elements).find((element) => element.dataset['blockId'] === activeId) : undefined;
     if (activeElement) setOverlayW(activeElement.getBoundingClientRect().width);
   }, [live, order, activeId, blocks]);
 
@@ -194,6 +195,7 @@ export function SortableBoard({
     const ev = e.activatorEvent as MouseEvent & TouchEvent;
     const t = ev.touches?.[0] ?? ev;
     start.current = { x: t.clientX, y: t.clientY };
+    dragTargets.current = new Map(previousRects.current);
     const rect = e.active.rect.current.initial;
     dragGeometry.current = {
       width: rect?.width ?? 0,
@@ -206,12 +208,18 @@ export function SortableBoard({
   };
   const onMove = (e: DragMoveEvent) => {
     const { active, over, delta } = e;
-    if (!over || !start.current || over.id === TRASH_ID || over.id === active.id) return;
+    if (!over || !start.current || over.id === TRASH_ID) return;
     const x = start.current.x + delta.x, y = start.current.y + delta.y;
-    const r = over.rect;
+    // Keep the target stable while its neighbours animate out of the way.
+    const originalTarget = Array.from(dragTargets.current).find(([id, rect]) =>
+      id !== String(active.id) && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
+    );
+    const targetId = originalTarget?.[0] ?? String(over.id);
+    if (targetId === String(active.id)) return;
+    const r = originalTarget?.[1] ?? over.rect;
     const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
     const zone: Zone = fx < 0.28 ? "left" : fx > 0.72 ? "right" : fy < 0.5 ? "before" : "after";
-    const next = moveTo(cur, String(active.id), String(over.id), zone);
+    const next = moveTo(cur, String(active.id), targetId, zone);
     if (!same(next, cur)) {
       navigator.vibrate?.(5);
       setLive(next);
