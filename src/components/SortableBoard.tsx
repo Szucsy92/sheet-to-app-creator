@@ -193,7 +193,7 @@ export function SortableBoard({
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={finish}>
+    <DndContext id="board" sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={finish}>
       <SortableContext items={rows.flat()} strategy={() => null}>
         <div className="mt-3 flex flex-col gap-2">
           {rows.map((row) => (
