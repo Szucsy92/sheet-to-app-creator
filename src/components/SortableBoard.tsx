@@ -16,10 +16,10 @@ import {
 } from "@dnd-kit/core";
 import { useSortable, SortableContext } from "@dnd-kit/sortable";
 
-const ORDER_KEY = "suruseg-atszamito-rows";
+const ORDER_KEY = "suruseg-atszamito-rows-v2";
 const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
 const HIDDEN_KEY = "suruseg-atszamito-hidden";
-export const DEFAULT_ORDER = ["product", "history", "density", "volume", "temp", "resDensity", "resVolume", "save", "install"];
+export const DEFAULT_ORDER = ["resVolume", "resDensity", "density", "volume", "temp", "product", "history", "save", "install"];
 const DEFAULT_ROWS = DEFAULT_ORDER.map((k) => [k]);
 const COMPACT = ["product", "history", "save", "install"];
 const TRASH_ID = "__trash__";
@@ -49,7 +49,7 @@ export function useBlockOrder() {
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(ORDER_KEY) ?? localStorage.getItem(LEGACY_ORDER_KEY);
+      const raw = localStorage.getItem(ORDER_KEY);
       if (raw) setRows(normalizeRows(JSON.parse(raw)));
       const h: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]");
       if (Array.isArray(h)) setHidden(h.filter((k): k is string => typeof k === "string"));

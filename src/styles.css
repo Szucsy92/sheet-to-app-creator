@@ -154,9 +154,9 @@
 
 body {
   background-image:
-    radial-gradient(60% 40% at 0% 0%, oklch(0.45 0.22 300 / 55%), transparent 70%),
-    radial-gradient(55% 40% at 100% 45%, oklch(0.5 0.16 155 / 35%), transparent 70%),
-    radial-gradient(60% 45% at 20% 100%, oklch(0.6 0.19 50 / 40%), transparent 70%);
+    radial-gradient(90% 70% at 0% 0%, oklch(0.45 0.22 300 / 45%), oklch(0.45 0.22 300 / 22%) 35%, oklch(0.45 0.22 300 / 8%) 65%, transparent 100%),
+    radial-gradient(85% 70% at 100% 45%, oklch(0.5 0.16 155 / 30%), oklch(0.5 0.16 155 / 14%) 35%, oklch(0.5 0.16 155 / 5%) 65%, transparent 100%),
+    radial-gradient(90% 75% at 20% 100%, oklch(0.6 0.19 50 / 34%), oklch(0.6 0.19 50 / 16%) 35%, oklch(0.6 0.19 50 / 6%) 65%, transparent 100%);
   background-attachment: fixed;
 }
 

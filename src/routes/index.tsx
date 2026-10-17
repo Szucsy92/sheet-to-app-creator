@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { SortableBoard, useBlockOrder, useColumns } from "@/components/SortableBoard";
+import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
 import { Button } from "@/components/ui/button";
 
@@ -244,7 +244,6 @@ function Index() {
     const vh = window.visualViewport?.height ?? window.innerHeight;
     return vh - r.bottom < need && r.top > vh - r.bottom;
   };
-  const { cols, toggle: toggleCols } = useColumns();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
