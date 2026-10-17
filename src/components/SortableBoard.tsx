@@ -133,6 +133,11 @@ function Trash({ visible }: { visible: boolean }) {
 }
 
 const collision: CollisionDetection = (args) => {
+  // The reveal animates visually; its fixed hit area must not follow that animation.
+  const trash = args.droppableContainers.find((container) => container.id === TRASH_ID && !container.disabled);
+  if (trash && args.pointerCoordinates && args.pointerCoordinates.y >= window.innerHeight - 80) {
+    return [{ id: TRASH_ID, data: { droppableContainer: trash, value: 1 } }];
+  }
   const p = pointerWithin(args);
   return p.length ? p : closestCenter(args);
 };
