@@ -12,3 +12,4 @@
 - Keep each calculator field and control as its own SortableBoard block with no forced column spans; this allows independent placement in either column. Migrate legacy saved block IDs when the block list changes.
 - Use compatible row-based live drag placement; DragOverlay follows the destination width and preserves the pointer anchor, while translation-only layout animations avoid stretching content. Focus only scales fields (no column spans).
 - Hidden blocks (dropped on the bottom trash zone) persist in localStorage; the reset block is undeletable and restores everything.
+- Keep deletion-zone eligibility and dwell cancellation in a browser-safe gate shared with tests; disabled deletion zones must not participate in drag collisions.

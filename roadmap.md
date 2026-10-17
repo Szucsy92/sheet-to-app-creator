@@ -1,0 +1,2 @@
+- [ ] Delay faint deletion-zone reveal until 500 ms in the bottom fifth; verify cancellation and removal.
+- [ ] Soften elastic drag animations and verify phone layout.
