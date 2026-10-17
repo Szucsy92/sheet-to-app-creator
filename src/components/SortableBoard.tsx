@@ -157,6 +157,7 @@ export function SortableBoard({
   const [overlayW, setOverlayW] = useState<number | null>(null);
   const [trashVisible, setTrashVisible] = useState(false);
   const trashReady = useRef(false);
+  const pointerY = useRef(0);
   const trashGate = useMemo(() => createTrashRevealGate((visible) => {
     trashReady.current = visible;
     setTrashVisible(visible);
@@ -165,10 +166,16 @@ export function SortableBoard({
   useEffect(() => {
     if (activeId === null) return;
     // Screen coordinates stay accurate even when dragging auto-scrolls the page.
-    const onMouseMove = (event: MouseEvent) => trashGate.update(event.clientY, window.innerHeight);
+    const onMouseMove = (event: MouseEvent) => {
+      pointerY.current = event.clientY;
+      trashGate.update(event.clientY, window.innerHeight);
+    };
     const onTouchMove = (event: TouchEvent) => {
       const touch = event.touches[0];
-      if (touch) trashGate.update(touch.clientY, window.innerHeight);
+      if (touch) {
+        pointerY.current = touch.clientY;
+        trashGate.update(touch.clientY, window.innerHeight);
+      }
     };
     document.addEventListener("mousemove", onMouseMove, true);
     document.addEventListener("touchmove", onTouchMove, true);
@@ -223,6 +230,7 @@ export function SortableBoard({
     const ev = e.activatorEvent as MouseEvent & TouchEvent;
     const t = ev.touches?.[0] ?? ev;
     start.current = { x: t.clientX, y: t.clientY };
+    pointerY.current = t.clientY;
     trashGate.reset();
     trashGate.update(t.clientY, window.innerHeight);
     dragTargets.current = new Map(previousRects.current);
@@ -259,7 +267,7 @@ export function SortableBoard({
   const finish = () => { trashGate.reset(); setActiveId(null); setLive(null); start.current = null; };
   const onEnd = (e: DragEndEvent) => {
     const final = live ?? order;
-    const shouldRemove = trashReady.current && e.over?.id === TRASH_ID;
+    const shouldRemove = trashReady.current && pointerY.current >= window.innerHeight - 80 && pointerY.current <= window.innerHeight;
     finish();
     if (shouldRemove) {
       navigator.vibrate?.([20, 40, 20]);
