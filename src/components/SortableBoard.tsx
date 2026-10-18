@@ -25,6 +25,7 @@ export const DEFAULT_ORDER = ["resVolume", "resDensity", "density", "volume", "t
 const DEFAULT_ROWS = DEFAULT_ORDER.map((k) => [k]);
 const COMPACT = ["product", "history", "save", "install"];
 const TRASH_ID = "__trash__";
+const DRAG_MOTION = { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 
 export type Rows = string[][];
 const isCompact = (id: string) => COMPACT.includes(id);
@@ -188,6 +189,7 @@ export function SortableBoard({
   const boardRef = useRef<HTMLDivElement>(null);
   const previousRects = useRef(new Map<string, DOMRect>());
   const visualRects = useRef(new Map<string, DOMRect>());
+  const surfaceRects = useRef(new Map<string, DOMRect>());
   const dragGeometry = useRef({ width: 0, anchor: 0.5 });
   const [live, setLive] = useState<Rows | null>(null);
   const currentRows = useRef(order);
@@ -199,10 +201,18 @@ export function SortableBoard({
     if (same(next, currentRows.current)) return;
     const elements = boardRef.current?.querySelectorAll<HTMLElement>("[data-block-id]");
     visualRects.current = new Map();
+    surfaceRects.current = new Map();
     elements?.forEach((element) => {
       const id = element.dataset['blockId'];
-      if (id) visualRects.current.set(id, element.getBoundingClientRect());
+      if (id) {
+        visualRects.current.set(id, element.getBoundingClientRect());
+        const surface = element.firstElementChild;
+        if (surface) surfaceRects.current.set(id, surface.getBoundingClientRect());
+      }
     });
+    const destination = next.find((row) => row.includes(active));
+    const boardWidth = boardRef.current?.getBoundingClientRect().width;
+    if (boardWidth && destination) setOverlayW((boardWidth - (destination.length - 1) * 8) / destination.length);
     currentRows.current = next;
     setLive(next);
   }), []);
@@ -231,16 +241,30 @@ export function SortableBoard({
       const rect = element.getBoundingClientRect();
       nextRects.set(id, rect);
       if (!previous || id === activeId || reducedMotion) continue;
+      // Animate actual surface dimensions, never scale its text or inputs.
+      const surface = element.firstElementChild;
+      const oldSurface = surfaceRects.current.get(id);
+      if (surface instanceof HTMLElement && oldSurface) {
+        surface.getAnimations().forEach((animation) => animation.cancel());
+        const nextSurface = surface.getBoundingClientRect();
+        if (Math.abs(oldSurface.width - nextSurface.width) + Math.abs(oldSurface.height - nextSurface.height) > 1) {
+          surface.animate([
+            { width: `${oldSurface.width}px`, height: `${oldSurface.height}px` },
+            { width: `${nextSurface.width}px`, height: `${nextSurface.height}px` },
+          ], DRAG_MOTION);
+        }
+      }
       const x = previous.left - rect.left;
       const y = previous.top - rect.top;
       if (Math.abs(x) + Math.abs(y) < 1) continue;
       element.animate(
         [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
-        { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        DRAG_MOTION,
       );
     }
     previousRects.current = nextRects;
     visualRects.current.clear();
+    surfaceRects.current.clear();
     const activeElement = activeId ? Array.from(elements).find((element) => element.dataset['blockId'] === activeId) : undefined;
     if (activeElement) setOverlayW(activeElement.getBoundingClientRect().width);
   }, [live, order, activeId]);
@@ -307,7 +331,7 @@ export function SortableBoard({
           ))}
         </div>
       </SortableContext>
-      <DragOverlay dropAnimation={{ duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}>
+      <DragOverlay dropAnimation={DRAG_MOTION}>
         {activeId && blocks[activeId] ? (
           <div
             data-drag-preview
