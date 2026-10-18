@@ -1,3 +1,4 @@
 - [x] Delay faint deletion-zone reveal until 500 ms in the bottom fifth; verify cancellation and removal.
 - [x] Soften elastic drag animations and verify phone layout.
 - [x] Remove animation interruption jolts and stabilize side placement; verify dragging on phone and desktop.
+- [ ] Refine synchronized drag resizing, grabbed-element glow, and stationary ambient background; verify regrouping and ungrouping.
