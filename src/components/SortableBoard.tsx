@@ -16,6 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { useSortable, SortableContext } from "@dnd-kit/sortable";
 import { createTrashRevealGate } from "@/lib/trash-reveal";
+import { createPlacementGate, placementZone } from "@/lib/drag-placement";
 
 const ORDER_KEY = "suruseg-atszamito-rows-v2";
 const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
@@ -186,15 +187,33 @@ export function SortableBoard({
   }, [activeId, trashGate]);
   const boardRef = useRef<HTMLDivElement>(null);
   const previousRects = useRef(new Map<string, DOMRect>());
+  const visualRects = useRef(new Map<string, DOMRect>());
   const dragGeometry = useRef({ width: 0, anchor: 0.5 });
-  const dragTargets = useRef(new Map<string, DOMRect>());
   const [live, setLive] = useState<Rows | null>(null);
+  const currentRows = useRef(order);
+  const dragging = useRef<string | null>(null);
+  const placementGate = useMemo(() => createPlacementGate(({ target, zone }) => {
+    const active = dragging.current;
+    if (!active) return;
+    const next = moveTo(currentRows.current, active, target, zone);
+    if (same(next, currentRows.current)) return;
+    const elements = boardRef.current?.querySelectorAll<HTMLElement>("[data-block-id]");
+    visualRects.current = new Map();
+    elements?.forEach((element) => {
+      const id = element.dataset['blockId'];
+      if (id) visualRects.current.set(id, element.getBoundingClientRect());
+    });
+    currentRows.current = next;
+    setLive(next);
+  }), []);
+  useEffect(() => () => placementGate.reset(), [placementGate]);
   const start = useRef<{ x: number; y: number } | null>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { delay: 350, tolerance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
   );
   const cur = live ?? order;
+  currentRows.current = cur;
   const rows = cur.map((r) => r.filter((k) => blocks[k])).filter((r) => r.length);
   const activeRow = rows.find((row) => activeId !== null && row.includes(activeId));
   const overlayNarrow = (activeRow?.length ?? 1) > 1;
@@ -207,23 +226,24 @@ export function SortableBoard({
     for (const element of elements) {
       const id = element.dataset['blockId'];
       if (!id) continue;
+      const previous = visualRects.current.get(id) ?? previousRects.current.get(id);
       element.getAnimations().forEach((animation) => animation.cancel());
       const rect = element.getBoundingClientRect();
       nextRects.set(id, rect);
-      const previous = previousRects.current.get(id);
       if (!previous || id === activeId || reducedMotion) continue;
       const x = previous.left - rect.left;
       const y = previous.top - rect.top;
       if (Math.abs(x) + Math.abs(y) < 1) continue;
       element.animate(
         [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
-        { duration: 780, easing: "cubic-bezier(0.18, 1.02, 0.28, 1)" },
+        { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       );
     }
     previousRects.current = nextRects;
+    visualRects.current.clear();
     const activeElement = activeId ? Array.from(elements).find((element) => element.dataset['blockId'] === activeId) : undefined;
     if (activeElement) setOverlayW(activeElement.getBoundingClientRect().width);
-  }, [live, order, activeId, blocks]);
+  }, [live, order, activeId]);
 
   const onStart = (e: DragStartEvent) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -233,7 +253,8 @@ export function SortableBoard({
     pointerY.current = t.clientY;
     trashGate.reset();
     trashGate.update(t.clientY, window.innerHeight);
-    dragTargets.current = new Map(previousRects.current);
+    placementGate.reset();
+    dragging.current = String(e.active.id);
     const rect = e.active.rect.current.initial;
     dragGeometry.current = {
       width: rect?.width ?? 0,
@@ -248,25 +269,21 @@ export function SortableBoard({
     const { active, over, delta } = e;
     if (!start.current) return;
     const x = start.current.x + delta.x, y = start.current.y + delta.y;
-    if (!over || over.id === TRASH_ID) return;
-    // Keep the target stable while its neighbours animate out of the way.
-    const originalTarget = Array.from(dragTargets.current).find(([id, rect]) =>
+    if (over?.id === TRASH_ID) { placementGate.reset(); return; }
+    // Hit-test settled geometry, never the animated or drag-start positions.
+    const target = Array.from(previousRects.current).find(([id, rect]) =>
       id !== String(active.id) && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
     );
-    const targetId = originalTarget?.[0] ?? String(over.id);
-    if (targetId === String(active.id)) return;
-    const r = originalTarget?.[1] ?? over.rect;
+    if (!target) { placementGate.reset(); return; }
+    const [targetId, r] = target;
     const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
-    const zone: Zone = fx < 0.28 ? "left" : fx > 0.72 ? "right" : fy < 0.5 ? "before" : "after";
-    const next = moveTo(cur, String(active.id), targetId, zone);
-    if (!same(next, cur)) {
-      navigator.vibrate?.(5);
-      setLive(next);
-    }
+    const previous = placementGate.current();
+    const zone = placementZone(fx, fy, previous?.target === targetId ? previous.zone : undefined);
+    placementGate.update({ target: targetId, zone });
   };
-  const finish = () => { trashGate.reset(); setActiveId(null); setLive(null); start.current = null; };
+  const finish = () => { placementGate.reset(); dragging.current = null; trashGate.reset(); setActiveId(null); setLive(null); start.current = null; };
   const onEnd = (e: DragEndEvent) => {
-    const final = live ?? order;
+    const final = currentRows.current;
     const shouldRemove = trashReady.current && pointerY.current >= window.innerHeight - 80 && pointerY.current <= window.innerHeight;
     finish();
     if (shouldRemove) {
@@ -290,7 +307,7 @@ export function SortableBoard({
           ))}
         </div>
       </SortableContext>
-      <DragOverlay dropAnimation={{ duration: 780, easing: "cubic-bezier(0.18, 1.02, 0.28, 1)" }}>
+      <DragOverlay dropAnimation={{ duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}>
         {activeId && blocks[activeId] ? (
           <div
             data-drag-preview
