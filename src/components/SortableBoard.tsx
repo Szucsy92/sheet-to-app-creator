@@ -217,7 +217,7 @@ export function SortableBoard({
       if (Math.abs(x) + Math.abs(y) < 1) continue;
       element.animate(
         [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
-        { duration: 620, easing: "cubic-bezier(0.2, 1.12, 0.32, 1)" },
+        { duration: 780, easing: "cubic-bezier(0.18, 1.02, 0.28, 1)" },
       );
     }
     previousRects.current = nextRects;
@@ -290,7 +290,7 @@ export function SortableBoard({
           ))}
         </div>
       </SortableContext>
-      <DragOverlay dropAnimation={{ duration: 460, easing: "cubic-bezier(0.2, 1.12, 0.32, 1)" }}>
+      <DragOverlay dropAnimation={{ duration: 780, easing: "cubic-bezier(0.18, 1.02, 0.28, 1)" }}>
         {activeId && blocks[activeId] ? (
           <div
             data-drag-preview

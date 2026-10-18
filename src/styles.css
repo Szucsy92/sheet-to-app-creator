@@ -287,10 +287,10 @@ body {
 .board-row > .board-2col.size-card .board-card, .drag-preview.board-2col.size-card .board-card { height: 84px; }
 .board-ghost { opacity: .25; filter: saturate(.4); }
 .drag-preview {
-  transition: width .62s cubic-bezier(0.2,1.12,0.32,1), margin-left .62s cubic-bezier(0.2,1.12,0.32,1);
+  transition: width .78s cubic-bezier(0.18,1.02,0.28,1), margin-left .78s cubic-bezier(0.18,1.02,0.28,1);
   pointer-events: none;
 }
-.drag-preview .board-card { transition: height .62s cubic-bezier(0.2,1.12,0.32,1); }
+.drag-preview .board-card { transition: height .78s cubic-bezier(0.18,1.02,0.28,1); }
 @media (prefers-reduced-motion: reduce) {
   .drag-preview, .drag-preview .board-card, .trash-zone { transition: none; }
 }
