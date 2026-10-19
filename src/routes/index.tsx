@@ -515,7 +515,7 @@ function Index() {
               ]);
               
             }}
-            className="h-auto w-full whitespace-normal rounded-xl border glass neon-green py-2 text-[13px] font-semibold text-neon-green hover:bg-secondary"
+            className="h-auto w-full whitespace-normal rounded-xl border glass py-2 text-[13px] font-semibold text-foreground hover:bg-secondary"
           >
             Mérés mentése
           </Button>

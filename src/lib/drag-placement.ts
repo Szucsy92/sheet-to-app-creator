@@ -11,7 +11,7 @@ export function placementZone(fx: number, fy: number, previous?: PlacementZone):
 }
 
 /** Commit deliberate placement even when the pointer stops moving. */
-export function createPlacementGate(commit: (placement: Placement) => void, delay = 140) {
+export function createPlacementGate(commit: (placement: Placement) => void, delay = 0) {
   let candidate: Placement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const reset = () => {
@@ -26,6 +26,7 @@ export function createPlacementGate(commit: (placement: Placement) => void, dela
       if (candidate?.target === next.target && candidate.zone === next.zone) return;
       reset();
       candidate = next;
+      if (delay === 0) { commit(next); return; }
       timer = setTimeout(() => { timer = undefined; commit(next); }, delay);
     },
   };

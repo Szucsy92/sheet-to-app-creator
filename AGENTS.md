@@ -11,7 +11,9 @@
 
 - Keep each calculator field and control as its own SortableBoard block with no forced column spans; this allows independent placement in either column. Migrate legacy saved block IDs when the block list changes.
 - Use compatible row-based live drag placement; DragOverlay follows the destination width and preserves the pointer anchor, while translation-only layout animations avoid stretching content. Focus only scales fields (no column spans).
-- Retarget layout animations from their current visual rectangles, and debounce placement with side-zone hysteresis using settled layout rectangles; this prevents interrupted-motion jolts and boundary flicker.
+- Retarget layout animations from current visual rectangles and apply immediate placement with side-zone hysteresis using settled rectangles; this keeps row movement dynamic without boundary flicker.
 - Animate neighboring surfaces' real width and height with the same timing as the drag overlay, capturing in-flight dimensions before retargeting; this synchronizes resizing without scaling text.
 - Hidden blocks (dropped on the bottom trash zone) persist in localStorage; the reset block is undeletable and restores everything.
 - Keep deletion-zone eligibility and dwell cancellation in a browser-safe gate shared with tests; disabled deletion zones must not participate in drag collisions.
+- Render blocks as stable keyed siblings in a six-track grid with row-derived placement; regrouping must never remount the touch sensor's source node or interrupt a held drag.
+- Share paired drag-resize timing and easing across surfaces and overlay, and render ambient lighting on a fixed noninteractive layer; resizing must not move the glass background.

@@ -101,6 +101,17 @@
   --trash-glow: oklch(0.55 0.18 25 / 32%);
   --trash-active-glow: oklch(0.6 0.2 25 / 42%);
   --trash-shadow: oklch(0.65 0.2 25 / 20%);
+  --glass-surface: oklch(1 0 0 / 3%);
+  --glass-edge: oklch(1 0 0 / 18%);
+  --glass-reflection: oklch(1 0 0 / 15%);
+  --glass-shadow: oklch(0 0 0 / 45%);
+  --violet-glow: oklch(0.7 0.22 300);
+  --amber-glow: oklch(0.78 0.18 55);
+  --ambient-violet: oklch(0.45 0.22 300);
+  --ambient-green: oklch(0.5 0.16 155);
+  --ambient-amber: oklch(0.6 0.19 50);
+  --drag-duration: .6s;
+  --drag-easing: cubic-bezier(0.32, 0, 0.2, 1);
 }
 
 .dark {
@@ -157,18 +168,28 @@
 }
 
 body {
+  isolation: isolate;
+  overscroll-behavior-y: none;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    radial-gradient(90% 70% at 0% 0%, oklch(0.45 0.22 300 / 45%), oklch(0.45 0.22 300 / 22%) 35%, oklch(0.45 0.22 300 / 8%) 65%, transparent 100%),
-    radial-gradient(85% 70% at 100% 45%, oklch(0.5 0.16 155 / 30%), oklch(0.5 0.16 155 / 14%) 35%, oklch(0.5 0.16 155 / 5%) 65%, transparent 100%),
-    radial-gradient(90% 75% at 20% 100%, oklch(0.6 0.19 50 / 34%), oklch(0.6 0.19 50 / 16%) 35%, oklch(0.6 0.19 50 / 6%) 65%, transparent 100%);
-  background-attachment: fixed;
+    radial-gradient(90% 70% at 0% 0%, color-mix(in oklch, var(--ambient-violet) 45%, transparent), color-mix(in oklch, var(--ambient-violet) 22%, transparent) 35%, color-mix(in oklch, var(--ambient-violet) 8%, transparent) 65%, transparent 100%),
+    radial-gradient(85% 70% at 100% 45%, color-mix(in oklch, var(--ambient-green) 30%, transparent), color-mix(in oklch, var(--ambient-green) 14%, transparent) 35%, color-mix(in oklch, var(--ambient-green) 5%, transparent) 65%, transparent 100%),
+    radial-gradient(90% 75% at 20% 100%, color-mix(in oklch, var(--ambient-amber) 34%, transparent), color-mix(in oklch, var(--ambient-amber) 16%, transparent) 35%, color-mix(in oklch, var(--ambient-amber) 6%, transparent) 65%, transparent 100%);
 }
 
 @utility glass {
-  background: oklch(1 0 0 / 6%);
-  backdrop-filter: blur(18px) saturate(150%);
-  border-color: oklch(1 0 0 / 14%);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 10%), 0 8px 24px -12px oklch(0 0 0 / 60%);
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px) saturate(155%);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-reflection), 0 8px 24px -12px var(--glass-shadow);
 }
 
 @utility glass-strong {
@@ -200,12 +221,25 @@ body {
 }
 
 .drag-lift {
+  --block-glow: var(--violet-glow);
   box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--primary) 70%, transparent),
-    0 0 22px color-mix(in oklab, var(--primary) 55%, transparent),
-    0 18px 40px -12px rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(14px);
+    0 0 0 1px color-mix(in oklab, var(--block-glow) 65%, transparent),
+    0 0 28px color-mix(in oklab, var(--block-glow) 45%, transparent),
+    0 18px 40px -12px var(--glass-shadow);
+  backdrop-filter: blur(9px) saturate(165%);
 }
+.glow-result { --block-glow: var(--amber-glow); }
+.glow-violet { --block-glow: var(--violet-glow); }
+.glow-violet .board-card,
+.glow-violet.size-compact > button,
+.glow-violet.size-compact > a,
+.glow-violet.size-compact > div > button:first-child {
+  border-color: color-mix(in oklab, var(--violet-glow) 45%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-reflection), 0 0 16px -5px color-mix(in oklab, var(--violet-glow) 40%, transparent);
+}
+.drag-lift .glass { background: color-mix(in oklch, var(--glass-surface) 65%, transparent); }
+.board-item { user-select: none; -webkit-touch-callout: none; }
+.board-item input { user-select: text; }
 
 @keyframes bounce-open {
   0% { transform: scale(1); }
@@ -284,13 +318,13 @@ body {
 
 /* Soralapú elrendezés */
 .size-card .board-card { height: 68px; }
-.board-row > .board-2col.size-card .board-card, .drag-preview.board-2col.size-card .board-card { height: 84px; }
+.board-layout > .board-2col.size-card .board-card, .drag-preview.board-2col.size-card .board-card { height: 84px; }
 .board-ghost { opacity: .25; filter: saturate(.4); }
 .drag-preview {
-  transition: width .6s cubic-bezier(0.22,1,0.36,1), margin-left .6s cubic-bezier(0.22,1,0.36,1);
+  transition: width var(--drag-duration) var(--drag-easing), margin-left var(--drag-duration) var(--drag-easing);
   pointer-events: none;
 }
-.drag-preview .board-card { transition: height .6s cubic-bezier(0.22,1,0.36,1); }
+.drag-preview .board-card { transition: height var(--drag-duration) var(--drag-easing); }
 @media (prefers-reduced-motion: reduce) {
   .drag-preview, .drag-preview .board-card, .trash-zone { transition: none; }
 }
