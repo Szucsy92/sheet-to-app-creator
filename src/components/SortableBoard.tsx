@@ -281,7 +281,9 @@ export function SortableBoard({
     trashGate.update(t.clientY, window.innerHeight);
     placementGate.reset();
     dragging.current = String(e.active.id);
-    const rect = e.active.rect.current.initial;
+    const source = Array.from(boardRef.current?.querySelectorAll<HTMLElement>("[data-block-id]") ?? [])
+      .find((element) => element.dataset['blockId'] === String(e.active.id));
+    const rect = e.active.rect.current.initial ?? source?.getBoundingClientRect();
     dragGeometry.current = {
       width: rect?.width ?? 0,
       anchor: rect ? Math.max(0, Math.min(1, (t.clientX - rect.left) / rect.width)) : 0.5,
