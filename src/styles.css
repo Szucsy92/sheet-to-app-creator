@@ -110,7 +110,7 @@
   --ambient-violet: oklch(0.45 0.22 300);
   --ambient-green: oklch(0.5 0.16 155);
   --ambient-amber: oklch(0.6 0.19 50);
-  --drag-duration: .6s;
+  --drag-duration: .38s;
   --drag-easing: cubic-bezier(0.32, 0, 0.2, 1);
 }
 
@@ -230,6 +230,8 @@ body::before {
 }
 .glow-result { --block-glow: var(--amber-glow); }
 .glow-violet { --block-glow: var(--violet-glow); }
+.glow-green { --block-glow: oklch(0.82 0.2 155); }
+.glow-green.size-compact > button { border-color: oklch(0.82 0.2 155 / 60%); box-shadow: 0 0 18px -2px oklch(0.82 0.2 155 / 45%), inset 0 0 12px -4px oklch(0.82 0.2 155 / 35%); }
 .glow-violet .board-card,
 .glow-violet.size-compact > button,
 .glow-violet.size-compact > a,

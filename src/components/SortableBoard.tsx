@@ -25,7 +25,7 @@ export const DEFAULT_ORDER = ["resVolume", "resDensity", "density", "volume", "t
 const DEFAULT_ROWS = DEFAULT_ORDER.map((k) => [k]);
 const COMPACT = ["product", "history", "save", "install"];
 const TRASH_ID = "__trash__";
-const DRAG_MOTION = { duration: 600, easing: "cubic-bezier(0.32, 0, 0.2, 1)" };
+const DRAG_MOTION = { duration: 380, easing: "cubic-bezier(0.32, 0, 0.2, 1)" };
 
 export type Rows = string[][];
 const isCompact = (id: string) => COMPACT.includes(id);
@@ -110,7 +110,7 @@ function Item({ id, narrow, row, column, span, children }: { id: string; narrow:
         (isCompact(id) ? "size-compact " : "size-card ") +
         (narrow ? "board-2col " : "") +
         "board-item bounce-focus min-w-0 rounded-xl outline-none " +
-        (id === "resVolume" || id === "resDensity" ? "glow-result " : "glow-violet ") +
+        (id === "resVolume" || id === "resDensity" ? "glow-result " : id === "save" ? "glow-green " : "glow-violet ") +
         (isDragging ? "board-ghost" : "")
       }
     >
@@ -339,7 +339,7 @@ export function SortableBoard({
               width: overlayW ?? undefined,
               marginLeft: (dragGeometry.current.width - (overlayW ?? dragGeometry.current.width)) * dragGeometry.current.anchor,
             }}
-            className={"drag-lift drag-preview rounded-xl " + (activeId === "resVolume" || activeId === "resDensity" ? "glow-result " : "glow-violet ") + (overlayNarrow ? "board-2col " : "") + (isCompact(activeId) ? "size-compact" : "size-card")}
+            className={"drag-lift drag-preview rounded-xl " + (activeId === "resVolume" || activeId === "resDensity" ? "glow-result " : activeId === "save" ? "glow-green " : "glow-violet ") + (overlayNarrow ? "board-2col " : "") + (isCompact(activeId) ? "size-compact" : "size-card")}
           >
             {blocks[activeId]}
           </div>
