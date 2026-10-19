@@ -3,10 +3,10 @@ export type Placement = { target: string; zone: PlacementZone };
 
 /** Separate entry and exit thresholds prevent side-boundary flicker. */
 export function placementZone(fx: number, fy: number, previous?: PlacementZone): PlacementZone {
-  if (previous === "left" && fx < 0.4) return "left";
-  if (previous === "right" && fx > 0.6) return "right";
-  if (fx < 0.22) return "left";
-  if (fx > 0.78) return "right";
+  if (previous === "left" && fx < 0.45) return "left";
+  if (previous === "right" && fx > 0.55) return "right";
+  if (fx < 0.32) return "left";
+  if (fx > 0.68) return "right";
   return fy < 0.5 ? "before" : "after";
 }
 
