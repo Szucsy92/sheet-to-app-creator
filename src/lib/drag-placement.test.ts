@@ -2,6 +2,15 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createPlacementGate, placementZone } from "./drag-placement";
 
+test("row movement commits immediately and does not repeat while held stationary", () => {
+  const committed: string[] = [];
+  const gate = createPlacementGate((p) => committed.push(p.target));
+  gate.update({ target: "volume", zone: "before" });
+  assert.deepEqual(committed, ["volume"]);
+  gate.update({ target: "volume", zone: "before" });
+  assert.deepEqual(committed, ["volume"]);
+});
+
 test("side placement remains stable near either entry boundary", () => {
   assert.equal(placementZone(0.2, 0.3), "left");
   assert.equal(placementZone(0.3, 0.3, "left"), "left");

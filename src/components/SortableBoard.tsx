@@ -25,7 +25,7 @@ export const DEFAULT_ORDER = ["resVolume", "resDensity", "density", "volume", "t
 const DEFAULT_ROWS = DEFAULT_ORDER.map((k) => [k]);
 const COMPACT = ["product", "history", "save", "install"];
 const TRASH_ID = "__trash__";
-const DRAG_MOTION = { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+const DRAG_MOTION = { duration: 600, easing: "cubic-bezier(0.32, 0, 0.2, 1)" };
 
 export type Rows = string[][];
 const isCompact = (id: string) => COMPACT.includes(id);
@@ -95,7 +95,7 @@ export function moveTo(rows: Rows, active: string, target: string, zone: Zone): 
 
 const same = (a: Rows, b: Rows) => JSON.stringify(a) === JSON.stringify(b);
 
-function Item({ id, narrow, children }: { id: string; narrow: boolean; children: ReactNode }) {
+function Item({ id, narrow, row, column, span, children }: { id: string; narrow: boolean; row: number; column: number; span: number; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, isDragging } = useSortable({ id });
   return (
     <div
@@ -104,11 +104,13 @@ function Item({ id, narrow, children }: { id: string; narrow: boolean; children:
       {...attributes}
       {...listeners}
       tabIndex={-1}
-      style={{ zIndex: id === "product" || id === "history" ? 40 : undefined, position: "relative", touchAction: "manipulation" }}
+      onContextMenu={(event) => event.preventDefault()}
+      style={{ zIndex: id === "product" || id === "history" ? 40 : undefined, position: "relative", touchAction: "none", gridRow: row, gridColumn: `${column} / span ${span}` }}
       className={
         (isCompact(id) ? "size-compact " : "size-card ") +
         (narrow ? "board-2col " : "") +
-        "board-item bounce-focus min-w-0 flex-1 basis-0 rounded-xl outline-none " +
+        "board-item bounce-focus min-w-0 rounded-xl outline-none " +
+        (id === "resVolume" || id === "resDensity" ? "glow-result " : "glow-violet ") +
         (isDragging ? "board-ghost" : "")
       }
     >
@@ -321,14 +323,10 @@ export function SortableBoard({
   return (
     <DndContext id="board" sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={finish}>
       <SortableContext items={rows.flat()} strategy={() => null}>
-        <div ref={boardRef} className="mt-3 flex flex-col gap-2">
-          {rows.map((row) => (
-            <div key={row.join("|")} className="board-row flex items-start gap-2">
-              {row.map((k) => (
-                <Item key={k} id={k} narrow={row.length > 1}>{blocks[k]}</Item>
-              ))}
-            </div>
-          ))}
+        <div ref={boardRef} className="board-layout mt-3 grid grid-cols-6 items-start gap-2">
+          {rows.flatMap((row, rowIndex) => row.map((k, columnIndex) => (
+            <Item key={k} id={k} narrow={row.length > 1} row={rowIndex + 1} column={columnIndex * (6 / row.length) + 1} span={6 / row.length}>{blocks[k]}</Item>
+          )))}
         </div>
       </SortableContext>
       <DragOverlay dropAnimation={DRAG_MOTION}>
@@ -339,7 +337,7 @@ export function SortableBoard({
               width: overlayW ?? undefined,
               marginLeft: (dragGeometry.current.width - (overlayW ?? dragGeometry.current.width)) * dragGeometry.current.anchor,
             }}
-            className={"drag-lift drag-preview rounded-xl " + (overlayNarrow ? "board-2col " : "") + (isCompact(activeId) ? "size-compact" : "size-card")}
+            className={"drag-lift drag-preview rounded-xl " + (activeId === "resVolume" || activeId === "resDensity" ? "glow-result " : "glow-violet ") + (overlayNarrow ? "board-2col " : "") + (isCompact(activeId) ? "size-compact" : "size-card")}
           >
             {blocks[activeId]}
           </div>
