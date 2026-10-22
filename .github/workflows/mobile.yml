@@ -63,8 +63,8 @@ jobs:
       - name: Értesítési sáv kivédése
         run: |
           python3 - <<'PY'
-          import re
-          bg = "$BG"
+          import os, re
+          bg = os.environ["BG"]
           path = "android/app/src/main/res/values/styles.xml"
           src = open(path, encoding="utf-8").read()
           m = re.search(r'(<style name="AppTheme\.NoActionBar"[^>]*>)(.*?)(</style>)', src, re.S)
