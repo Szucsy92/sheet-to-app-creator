@@ -32,8 +32,9 @@ npm run dev
 
 1. Töltsd fel a projektet a saját GitHub tárolódba.
 2. Actions fül → „APK és IPA készítés” → Run workflow.
-3. A lefutás végén az Artifacts részből letölthető:
-   - `suruseg-android-apk` – közvetlenül telepíthető APK
-   - `suruseg-ios-ipa` – aláíratlan IPA (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető)
+3. A lefutás végén automatikusan létrejön egy nyilvánosan letölthető kiadás a **Releases** oldalon:
+   - `suruseg-15c-alairt.apk` – aláírt, közvetlenül telepíthető Android telepítő
+   - `suruseg-15c.ipa` – aláíratlan IPA (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető)
+4. Ha a tároló nyilvános (Settings → General → Danger Zone → Change visibility → Make public), a Releases oldalról bárki letöltheti a telepítőt.
 
 Az app teljesen offline működik: a MSZ 3259 táblázat az appba van építve, a mérések a készüléken tárolódnak. Különleges engedély nem szükséges.

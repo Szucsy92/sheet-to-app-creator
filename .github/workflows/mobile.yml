@@ -115,3 +115,27 @@ jobs:
         with:
           name: suruseg-ios-ipa
           path: suruseg-15c.ipa
+
+  release:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: suruseg-android-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: suruseg-ios-ipa
+      - name: Letölthető kiadás készítése
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Sűrűség 15 °C – v${{ github.run_number }}
+          body: |
+            Aláírt Android telepítő: **suruseg-15c-alairt.apk** (közvetlenül telepíthető).
+            iPhone csomag: **suruseg-15c.ipa** (saját aláírással, pl. AltStore/Sideloadly).
+          files: |
+            suruseg-15c-alairt.apk
+            suruseg-15c.ipa
