@@ -3,3 +3,4 @@
 - [x] Remove animation interruption jolts and stabilize side placement; verify dragging on phone and desktop.
 - [x] Refine synchronized drag resizing, violet/amber glow, translucent glass, and stationary ambient background; verify regrouping and ungrouping.
 - [x] Keep long-press dragging active through stationary pauses and enable immediate row placement; verify delayed deletion after a pause.
+- [x] Start the text and reset button below the device notification bar; verify with a simulated status bar and in the native packaging steps.
