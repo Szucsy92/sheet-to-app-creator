@@ -3,6 +3,9 @@ name: APK és IPA készítés
 on:
   workflow_dispatch:
 
+env:
+  BG: "#0b0814"
+
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -11,12 +14,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Külső szerkesztő-függőség eltávolítása
+      - name: Szerkesztő-függőségek eltávolítása
         run: |
-          node -e "const p=require('./package.json');for(const k of ['dependencies','devDependencies'])for(const d of Object.keys(p[k]||{}))if(d.startsWith('@lovable.dev/'))delete p[k][d];require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
+          node -e "const fs=require('fs');const p=require('./package.json');for(const k of ['dependencies','devDependencies'])for(const d of Object.keys(p[k]||{}))if(d.startsWith('@lovable.dev/'))delete p[k][d];fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
           rm -f bun.lock bun.lockb package-lock.json
-      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --legacy-peer-deps
       - run: npm run build:native
+      - name: Kezdőoldal ellenőrzése
+        run: |
+          cd dist/client
+          if [ ! -f index.html ]; then
+            f=$(ls *.html 2>/dev/null | head -n1)
+            [ -n "$f" ] && cp "$f" index.html
+          fi
+          test -f index.html
+          ls -la
       - uses: actions/upload-artifact@v4
         with:
           name: web
@@ -39,20 +51,30 @@ jobs:
         with:
           name: web
           path: dist/client
-      - name: Capacitor telepítése
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/assets@^3
+      - name: Natív eszközök telepítése
+        run: |
+          rm -f package.json package-lock.json bun.lock bun.lockb
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add android
-      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0b0814' --splashBackgroundColor '#0b0814' || true
+      - name: Ikon és nyitókép
+        run: npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
       - run: npx cap sync android
-      - name: APK összeállítása
+      - name: Aláírt APK összeállítása
         working-directory: android
         run: |
+          keytool -genkeypair -v -keystore release.jks -alias suruseg -keyalg RSA -keysize 2048 -validity 36500 \
+            -storepass suruseg15 -keypass suruseg15 -dname "CN=Suruseg 15C, O=MSZ3259, C=HU"
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease --no-daemon
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n1)
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks release.jks --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out ../suruseg-15c-alairt.apk aligned.apk
+          "$BT/apksigner" verify ../suruseg-15c-alairt.apk
       - uses: actions/upload-artifact@v4
         with:
           name: suruseg-android-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: suruseg-15c-alairt.apk
 
   ios:
     needs: web
@@ -66,20 +88,27 @@ jobs:
         with:
           name: web
           path: dist/client
-      - name: Capacitor telepítése
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@^7 @capacitor/cli@^7 @capacitor/ios@^7 @capacitor/assets@^3
-      - run: npx cap add ios
-      - run: npx capacitor-assets generate --ios --iconBackgroundColor '#0b0814' --splashBackgroundColor '#0b0814' || true
-      - run: npx cap sync ios
-      - name: Aláíratlan IPA összeállítása
+      - name: Natív eszközök telepítése
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+          rm -f package.json package-lock.json bun.lock bun.lockb
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
+      - run: npx cap add ios
+      - name: Ikon és nyitókép
+        run: npx capacitor-assets generate --ios --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
+      - run: npx cap sync ios
+      - name: IPA összeállítása (Apple-aláírás nélkül)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+          || xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qr suruseg-unsigned.ipa Payload
+          zip -qr suruseg-15c.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: suruseg-ios-ipa
-          path: suruseg-unsigned.ipa
+          path: suruseg-15c.ipa

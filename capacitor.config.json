@@ -2,5 +2,16 @@
   "appId": "hu.msz3259.suruseg",
   "appName": "Sűrűség 15 °C",
   "webDir": "dist/client",
-  "backgroundColor": "#0b0814"
+  "backgroundColor": "#0b0814",
+  "android": { "backgroundColor": "#0b0814" },
+  "ios": { "backgroundColor": "#0b0814", "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#0b0814",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
+  }
 }
