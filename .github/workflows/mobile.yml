@@ -60,6 +60,28 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add android
+      - name: Értesítési sáv kivédése
+        run: |
+          python3 - <<'PY'
+          import os, re
+          bg = os.environ["BG"]
+          path = "android/app/src/main/res/values/styles.xml"
+          src = open(path, encoding="utf-8").read()
+          m = re.search(r'(<style name="AppTheme\.NoActionBar"[^>]*>)(.*?)(</style>)', src, re.S)
+          if not m:
+              raise SystemExit("AppTheme.NoActionBar not found in " + path)
+          body = m.group(2)
+          items = [
+              ("android:statusBarColor", bg),
+              ("android:navigationBarColor", bg),
+              ("android:windowLightStatusBar", "false"),
+              ("android:windowOptOutEdgeToEdgeEnforcement", "true"),
+          ]
+          add = "".join(f'\n        <item name="{n}">{v}</item>' for n, v in items if f'name="{n}"' not in body)
+          src = src[:m.start()] + m.group(1) + body.rstrip() + add + "\n    " + m.group(3) + src[m.end():]
+          open(path, "w", encoding="utf-8").write(src)
+          print(src)
+          PY
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
       - run: npx cap sync android
@@ -97,6 +119,19 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add ios
+      - name: Értesítési sáv beállítása
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          path = "ios/App/App/Info.plist"
+          with open(path, "rb") as f:
+              data = plistlib.load(f)
+          data["UIStatusBarStyle"] = "UIStatusBarStyleLightContent"
+          data["UIViewControllerBasedStatusBarAppearance"] = False
+          with open(path, "wb") as f:
+              plistlib.dump(data, f)
+          print("status bar style: light icons on dark background")
+          PY
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --ios --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
       - run: npx cap sync ios

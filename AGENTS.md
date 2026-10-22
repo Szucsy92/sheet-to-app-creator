@@ -19,3 +19,4 @@
 - Share paired drag-resize timing and easing across surfaces and overlay, and render ambient lighting on a fixed noninteractive layer; resizing must not move the glass background.
 - Render decorative particles in a fixed, pointer-transparent backdrop with deterministic positions and reduced-motion support so they never interfere with calculator interaction or hydration.
 - Native APK/IPA builds use vite.native.config.ts (static offline SPA, no Lovable packages) and the manual GitHub Actions workflow in .github/workflows/mobile.yml; the web preview keeps vite.config.ts.
+- Keep screen content clear of the device status bar: viewport-fit=cover plus safe-area padding (.app-shell/.safe-top) in the web layer, and the Android edge-to-edge opt-out + status bar color patched into the generated project by the mobile workflow; this is what stops the header from being hidden under the notification bar.
