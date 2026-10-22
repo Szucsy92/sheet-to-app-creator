@@ -17,3 +17,4 @@
 - Keep deletion-zone eligibility and dwell cancellation in a browser-safe gate shared with tests; disabled deletion zones must not participate in drag collisions.
 - Render blocks as stable keyed siblings in a six-track grid with row-derived placement; regrouping must never remount the touch sensor's source node or interrupt a held drag.
 - Share paired drag-resize timing and easing across surfaces and overlay, and render ambient lighting on a fixed noninteractive layer; resizing must not move the glass background.
+- Render decorative particles in a fixed, pointer-transparent backdrop with deterministic positions and reduced-motion support so they never interfere with calculator interaction or hydration.

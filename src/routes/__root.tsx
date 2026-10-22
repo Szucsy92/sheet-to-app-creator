@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerServiceWorker } from "../lib/register-sw";
+import { AmbientParticles } from "../components/AmbientParticles";
 
 function NotFoundComponent() {
   return (
@@ -111,6 +112,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <AmbientParticles />
         {children}
         <Scripts />
       </body>
