@@ -491,7 +491,7 @@ function Index() {
               : {})}
           />
     ),
-    install: (
+    install: import.meta.env.VITE_NATIVE === "1" ? null : (
       <Button variant="ghost" asChild className="h-auto w-full whitespace-normal rounded-xl border glass px-2 py-2 text-center text-xs text-primary">
         <Link to="/telepites">Telepítés telefonra →</Link>
       </Button>
