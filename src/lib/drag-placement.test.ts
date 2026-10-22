@@ -20,6 +20,10 @@ test("side placement remains stable near either entry boundary", () => {
   assert.equal(placementZone(0.52, 0.7, "right"), "after");
   assert.equal(placementZone(0.3, 0.5), "left");
   assert.equal(placementZone(0.7, 0.5), "right");
+  assert.equal(placementZone(0.35, 0.5), "left");
+  assert.equal(placementZone(0.65, 0.5), "right");
+  assert.equal(placementZone(0.41, 0.3, "left"), "left");
+  assert.equal(placementZone(0.59, 0.7, "right"), "right");
 });
 
 test("stationary placement commits once and a changed destination cancels the old one", async () => {
