@@ -119,6 +119,19 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add ios
+      - name: Értesítési sáv beállítása
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          path = "ios/App/App/Info.plist"
+          with open(path, "rb") as f:
+              data = plistlib.load(f)
+          data["UIStatusBarStyle"] = "UIStatusBarStyleLightContent"
+          data["UIViewControllerBasedStatusBarAppearance"] = False
+          with open(path, "wb") as f:
+              plistlib.dump(data, f)
+          print("status bar style: light icons on dark background")
+          PY
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --ios --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
       - run: npx cap sync ios
