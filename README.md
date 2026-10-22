@@ -27,3 +27,13 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
+
+## Android APK és iOS IPA készítése
+
+1. Töltsd fel a projektet a saját GitHub tárolódba.
+2. Actions fül → „APK és IPA készítés” → Run workflow.
+3. A lefutás végén az Artifacts részből letölthető:
+   - `suruseg-android-apk` – közvetlenül telepíthető APK
+   - `suruseg-ios-ipa` – aláíratlan IPA (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető)
+
+Az app teljesen offline működik: a MSZ 3259 táblázat az appba van építve, a mérések a készüléken tárolódnak. Különleges engedély nem szükséges.
