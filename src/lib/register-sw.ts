@@ -2,6 +2,7 @@ const SW_URL = "/sw.js";
 
 function isRefusedContext() {
   if (!import.meta.env.PROD) return true;
+  if (import.meta.env.VITE_NATIVE) return true;
   if (typeof window === "undefined") return true;
   if (window.self !== window.top) return true;
 

@@ -10,7 +10,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerServiceWorker } from "../lib/register-sw";
 import { AmbientParticles } from "../components/AmbientParticles";
 
@@ -40,7 +39,6 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
@@ -81,12 +79,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Sűrűség és térfogat átszámító" },
       { name: "description", content: "Sűrűség és térfogat korrigálása 15 °C-ra, MSZ 3259 alapján." },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "MSZ 3259 kalkulátor" },
       { property: "og:title", content: "Sűrűség és térfogat átszámító" },
       { property: "og:description", content: "Kőolajtermékek sűrűségének és térfogatának átszámítása 15 °C-ra." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
       { name: "theme-color", content: "#1a1024" },
     ],
     links: [
