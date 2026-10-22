@@ -187,6 +187,10 @@ body {
   padding-left: calc(0.75rem + var(--safe-left));
   padding-right: calc(0.75rem + var(--safe-right));
 }
+/* Csak a felül lógó sáv kivédése (a többi távolságot a oldal adja). */
+.safe-top {
+  padding-top: calc(var(--safe-top) + 2rem);
+}
 
 body::before {
   content: "";
