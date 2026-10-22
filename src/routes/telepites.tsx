@@ -47,7 +47,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle: strin
 
 function Telepites() {
   return (
-    <main className="min-h-screen bg-background px-4 py-8">
+    <main className="app-shell min-h-screen bg-background px-4 py-8">
       <div className="mx-auto w-full max-w-md">
         <Link to="/" className="text-sm text-primary hover:underline">
           ← Vissza az átszámítóhoz

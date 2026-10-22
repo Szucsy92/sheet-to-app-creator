@@ -523,7 +523,7 @@ function Index() {
   };
 
   return (
-    <main className="flex min-h-[100dvh] flex-col justify-start px-3 pt-1 pb-3">
+    <main className="app-shell flex min-h-[100dvh] flex-col justify-start">
       <div className="mx-auto w-full max-w-sm">
         <header className="flex min-w-0 items-start justify-between gap-2">
           <div className="min-w-0">
