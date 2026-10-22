@@ -6,9 +6,11 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
+process.env.VITE_NATIVE = "1";
+
 export default defineConfig({
   base: "./",
-  define: { "import.meta.env.VITE_NATIVE": JSON.stringify("1") },
+
   plugins: [
     tsConfigPaths(),
     tailwindcss(),
