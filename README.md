@@ -1,18 +1,14 @@
-# Sheet to App Creator
-
-Egy excel táblázatból szeretnék apk-t csinálni
+# Welcome to your Lovable project
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://tabletoapp-wizard.lovable.app
-
 ## Build with Lovable
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/ac6418b7-2c72-4377-9eae-ed99b86748dc).
+Open your project in the [Lovable editor](https://lovable.dev) and keep building.
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
+- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -24,3 +20,20 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Built with
+
+- TanStack Start
+- TypeScript
+- React
+- Tailwind CSS
+
+## Android APK és iOS IPA készítése
+
+1. Töltsd fel a projektet a saját GitHub tárolódba.
+2. Actions fül → „APK és IPA készítés” → Run workflow.
+3. A lefutás végén az Artifacts részből letölthető:
+   - `suruseg-android-apk` – közvetlenül telepíthető APK
+   - `suruseg-ios-ipa` – aláíratlan IPA (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető)
+
+Az app teljesen offline működik: a MSZ 3259 táblázat az appba van építve, a mérések a készüléken tárolódnak. Különleges engedély nem szükséges.

@@ -88,7 +88,7 @@ function Telepites() {
 
           <Section title="APK / AAB fájl készítése" subtitle="Ha telepítőfájlra van szükség (pl. céges kiosztás)">
             <Step n={1} title="Publikáld az appot">
-              Így lesz egy nyilvános `.lovable.app` címe.
+              Így lesz egy nyilvános webcíme.
             </Step>
             <Step n={2} title="Nyisd meg a PWABuilder oldalt">
               <a
