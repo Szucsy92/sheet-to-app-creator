@@ -46,7 +46,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: Android eszközök ellenőrzése
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> $GITHUB_ENV
+          ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools"
       - uses: actions/download-artifact@v4
         with:
           name: web
