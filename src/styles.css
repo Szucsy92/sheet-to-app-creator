@@ -281,7 +281,7 @@ body::before {
     0 0 0 1px color-mix(in oklab, var(--block-glow) 65%, transparent),
     0 0 28px color-mix(in oklab, var(--block-glow) 45%, transparent),
     0 18px 40px -12px var(--glass-shadow);
-  backdrop-filter: blur(11px) saturate(175%);
+  backdrop-filter: blur(14px) saturate(170%);
 }
 .glow-result { --block-glow: var(--amber-glow); }
 .glow-violet { --block-glow: var(--violet-glow); }
@@ -329,7 +329,8 @@ body::before {
 .board-value > span:first-child { max-width: 100%; }
 .board-value .neon-text { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
-  .bounce-focus:has(input:focus) { animation: none; }
+  .bounce-focus:has(input:focus),
+  .bounce-focus:has(input:focus) > :first-child { animation: none; }
   .board-item { transition: none !important; }
 }
 
