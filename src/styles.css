@@ -326,6 +326,8 @@ body::before {
 .board-2col .history-values { grid-template-columns: minmax(0, 1fr) auto; }
 .board-card > span { min-width: 0; }
 .board-value input { min-width: 0; }
+.board-value input[type="number"]::-webkit-inner-spin-button,
+.board-value input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .board-value > span:first-child { max-width: 100%; }
 .board-value .neon-text { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
