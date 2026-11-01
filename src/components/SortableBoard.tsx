@@ -294,6 +294,7 @@ export function SortableBoard({
       anchor: rect ? Math.max(0, Math.min(1, (t.clientX - rect.left) / rect.width)) : 0.5,
     };
     setOverlayW(rect?.width ?? null);
+    document.documentElement.classList.add("is-dragging");
     setActiveId(String(e.active.id));
     setLive(order);
     navigator.vibrate?.(15);
@@ -314,7 +315,7 @@ export function SortableBoard({
     const zone = placementZone(fx, fy, previous?.target === targetId ? previous.zone : undefined);
     placementGate.update({ target: targetId, zone });
   };
-  const finish = () => { placementGate.reset(); dragging.current = null; trashGate.reset(); setActiveId(null); setLive(null); start.current = null; };
+  const finish = () => { document.documentElement.classList.remove("is-dragging"); placementGate.reset(); dragging.current = null; trashGate.reset(); setActiveId(null); setLive(null); start.current = null; };
   const onEnd = (e: DragEndEvent) => {
     const final = currentRows.current;
     const shouldRemove = trashReady.current && pointerY.current >= window.innerHeight - 80 && pointerY.current <= window.innerHeight;
