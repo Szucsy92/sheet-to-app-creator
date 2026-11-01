@@ -243,29 +243,21 @@ export function SortableBoard({
       const rect = element.getBoundingClientRect();
       nextRects.set(id, rect);
       if (!previous || id === activeId || reducedMotion) continue;
-      // Animate actual surface dimensions, never scale its text or inputs.
-      const surface = element.firstElementChild;
-      const oldSurface = surfaceRects.current.get(id);
-      if (surface instanceof HTMLElement && oldSurface) {
-        surface.getAnimations().forEach((animation) => animation.cancel());
-        const nextSurface = surface.getBoundingClientRect();
-        if (Math.abs(oldSurface.width - nextSurface.width) + Math.abs(oldSurface.height - nextSurface.height) > 1) {
-          // Clip during resize so text never spills or flickers mid-animation.
-          surface.style.overflow = "hidden";
-          const resize = surface.animate([
-            { width: `${oldSurface.width}px`, height: `${oldSurface.height}px` },
-            { width: `${nextSurface.width}px`, height: `${nextSurface.height}px` },
-          ], DRAG_MOTION);
-          const release = () => { surface.style.overflow = ""; };
-          resize.onfinish = release;
-          resize.oncancel = release;
-        }
-      }
+      // Compositor-only: text lays out once at its final size; a clip reveals the size change.
       const x = previous.left - rect.left;
       const y = previous.top - rect.top;
-      if (Math.abs(x) + Math.abs(y) < 1) continue;
+      const dw = rect.width - previous.width;
+      const dh = rect.height - previous.height;
+      const moved = Math.abs(x) + Math.abs(y) >= 1;
+      const grew = dw > 1 || dh > 1;
+      if (!moved && !grew) continue;
+      const fromClip = `inset(-24px ${Math.max(0, dw) - 24}px ${Math.max(0, dh) - 24}px -24px)`;
+      const toClip = "inset(-24px -24px -24px -24px)";
       element.animate(
-        [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
+        [
+          { transform: `translate3d(${x}px, ${y}px, 0)`, clipPath: grew ? fromClip : toClip },
+          { transform: "translate3d(0, 0, 0)", clipPath: toClip },
+        ],
         DRAG_MOTION,
       );
     }

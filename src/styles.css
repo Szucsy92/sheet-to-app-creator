@@ -408,18 +408,16 @@ body::before {
   to { opacity: 1; }
 }
 .drag-preview {
-  transition: width var(--drag-duration) var(--drag-easing), margin-left var(--drag-duration) var(--drag-easing);
   animation: preview-in 0.14s ease-out;
   pointer-events: none;
+  will-change: transform;
 }
-.drag-preview .board-card { transition: height var(--drag-duration) var(--drag-easing); }
 @media (prefers-reduced-motion: reduce) {
-  .drag-preview, .drag-preview .board-card, .trash-zone { transition: none; animation: none; }
+  .drag-preview, .trash-zone { transition: none; animation: none; }
 }
 
 /* Smooth drag: lighter rendering while a block is held. */
 html.is-dragging .board-item .glass { backdrop-filter: blur(8px) saturate(150%); -webkit-backdrop-filter: blur(8px) saturate(150%); }
 html.is-dragging .ambient-particle { animation-play-state: paused; }
-html.is-dragging .board-item { will-change: transform; }
-html.is-dragging .board-item > * { contain: layout paint; will-change: width, height; }
+html.is-dragging .board-item { will-change: transform, clip-path; contain: layout paint; }
 .board-item * { -webkit-font-smoothing: antialiased; text-rendering: optimizeSpeed; }
