@@ -61,7 +61,7 @@ export function AmbientParticles() {
         <div
           key={li}
           className="ambient-layer"
-          style={{ "--depth": `${LAYERS[li].depth}px` } as CSSProperties}
+          style={{ "--depth": `${LAYERS[li]?.depth ?? 0}px` } as CSSProperties}
         >
           {particles.map((style, index) => (
             <span key={index} className="ambient-particle" style={style} />
