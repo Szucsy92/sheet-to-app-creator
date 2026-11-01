@@ -251,8 +251,8 @@ export function SortableBoard({
       const moved = Math.abs(x) + Math.abs(y) >= 1;
       const grew = dw > 1 || dh > 1;
       if (!moved && !grew) continue;
-      const fromClip = `inset(0px ${Math.max(0, dw)}px ${Math.max(0, dh)}px 0px round 12px)`;
-      const toClip = "inset(0px 0px 0px 0px round 12px)";
+      const fromClip = `inset(-24px ${Math.max(0, dw) - 24}px ${Math.max(0, dh) - 24}px -24px)`;
+      const toClip = "inset(-24px -24px -24px -24px)";
       element.animate(
         [
           { transform: `translate3d(${x}px, ${y}px, 0)`, clipPath: grew ? fromClip : toClip },
