@@ -250,10 +250,15 @@ export function SortableBoard({
         surface.getAnimations().forEach((animation) => animation.cancel());
         const nextSurface = surface.getBoundingClientRect();
         if (Math.abs(oldSurface.width - nextSurface.width) + Math.abs(oldSurface.height - nextSurface.height) > 1) {
-          surface.animate([
+          // Clip during resize so text never spills or flickers mid-animation.
+          surface.style.overflow = "hidden";
+          const resize = surface.animate([
             { width: `${oldSurface.width}px`, height: `${oldSurface.height}px` },
             { width: `${nextSurface.width}px`, height: `${nextSurface.height}px` },
           ], DRAG_MOTION);
+          const release = () => { surface.style.overflow = ""; };
+          resize.onfinish = release;
+          resize.oncancel = release;
         }
       }
       const x = previous.left - rect.left;
