@@ -307,7 +307,7 @@ body::before {
   border-color: color-mix(in oklab, var(--violet-glow) 45%, transparent);
   box-shadow: inset 0 1px 0 var(--glass-reflection), 0 0 16px -5px color-mix(in oklab, var(--violet-glow) 40%, transparent);
 }
-.drag-lift .glass { background: color-mix(in oklch, var(--glass-surface) 65%, transparent); }
+.drag-lift .glass { background: color-mix(in oklch, var(--background) 88%, var(--block-glow) 6%); }
 .board-item { user-select: none; -webkit-touch-callout: none; }
 .board-item input { user-select: text; }
 
@@ -402,7 +402,14 @@ body::before {
 /* Soralapú elrendezés */
 .size-card .board-card { height: 68px; }
 .board-layout > .board-2col.size-card .board-card, .drag-preview.board-2col.size-card .board-card { height: 84px; }
-.board-ghost { opacity: .25; filter: saturate(.4); }
+.board-ghost { position: relative; }
+.board-ghost > * { opacity: 0; }
+.board-ghost::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  border: 1.5px dashed color-mix(in oklab, var(--block-glow, var(--violet-glow)) 55%, transparent);
+  background: color-mix(in oklab, var(--block-glow, var(--violet-glow)) 7%, transparent);
+  box-shadow: inset 0 0 18px color-mix(in oklab, var(--block-glow, var(--violet-glow)) 25%, transparent);
+}
 @keyframes preview-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -418,7 +425,7 @@ body::before {
 }
 
 /* Smooth drag: lighter rendering while a block is held. */
-html.is-dragging .board-item .glass { backdrop-filter: blur(8px) saturate(150%); -webkit-backdrop-filter: blur(8px) saturate(150%); }
+html.is-dragging .board-item .glass { backdrop-filter: blur(8px) saturate(150%); }
 html.is-dragging .ambient-particle { animation-play-state: paused; }
 html.is-dragging .board-item { will-change: transform; }
 html.is-dragging .board-item > * { contain: layout paint; will-change: width, height; }
