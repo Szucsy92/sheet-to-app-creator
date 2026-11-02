@@ -72,15 +72,58 @@ jobs:
               raise SystemExit("AppTheme.NoActionBar not found in " + path)
           body = m.group(2)
           items = [
-              ("android:statusBarColor", bg),
-              ("android:navigationBarColor", bg),
+              ("android:statusBarColor", "@android:color/transparent"),
+              ("android:navigationBarColor", "@android:color/transparent"),
               ("android:windowLightStatusBar", "false"),
-              ("android:windowOptOutEdgeToEdgeEnforcement", "true"),
+              ("android:enforceNavigationBarContrast", "false"),
+              ("android:enforceStatusBarContrast", "false"),
+              ("android:windowLayoutInDisplayCutoutMode", "shortEdges"),
           ]
           add = "".join(f'\n        <item name="{n}">{v}</item>' for n, v in items if f'name="{n}"' not in body)
           src = src[:m.start()] + m.group(1) + body.rstrip() + add + "\n    " + m.group(3) + src[m.end():]
           open(path, "w", encoding="utf-8").write(src)
           print(src)
+          import glob
+          act = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)[0]
+          pkg = open(act, encoding="utf-8").read().split(";")[0]
+          open(act, "w", encoding="utf-8").write(pkg + """;
+
+          import android.os.Bundle;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  final android.webkit.WebView web = getBridge().getWebView();
+                  final float d = getResources().getDisplayMetrics().density;
+                  ViewCompat.setOnApplyWindowInsetsListener(web, (v, wi) -> {
+                      Insets i = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                      String js = "(function(){var s=document.documentElement.style;"
+                          + "s.setProperty('--native-top','" + (i.top / d) + "px');"
+                          + "s.setProperty('--native-bottom','" + (i.bottom / d) + "px');"
+                          + "s.setProperty('--native-left','" + (i.left / d) + "px');"
+                          + "s.setProperty('--native-right','" + (i.right / d) + "px');})()";
+                      web.post(() -> web.evaluateJavascript(js, null));
+                      web.setTag(js);
+                      return WindowInsetsCompat.CONSUMED;
+                  });
+                  web.setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
+                      @Override
+                      public void onPageFinished(android.webkit.WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          Object js = view.getTag();
+                          if (js != null) view.evaluateJavascript(js.toString(), null);
+                      }
+                  });
+              }
+          }
+          """.replace("\n          ", "\n"))
           PY
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
@@ -88,8 +131,6 @@ jobs:
       - name: Aláírt APK összeállítása
         working-directory: android
         run: |
-          keytool -genkeypair -v -keystore release.jks -alias suruseg -keyalg RSA -keysize 2048 -validity 36500 \
-            -storepass suruseg15 -keypass suruseg15 -dname "CN=Suruseg 15C, O=MSZ3259, C=HU"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n1)
@@ -97,7 +138,7 @@ jobs:
           echo "Forrás: $SRC"
           test -n "$SRC"
           "$BT/zipalign" -f -p 4 "$SRC" aligned.apk
-          "$BT/apksigner" sign --ks release.jks --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out ../suruseg-15c-alairt.apk aligned.apk
+          "$BT/apksigner" sign --ks ../resources/signing/release.p12 --ks-type PKCS12 --ks-key-alias suruseg --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out ../suruseg-15c-alairt.apk aligned.apk
           "$BT/apksigner" verify ../suruseg-15c-alairt.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -171,11 +212,14 @@ jobs:
         continue-on-error: true
         with:
           name: suruseg-ios-ipa
+      - name: Dátum
+        run: echo "STAMP=$(TZ=Europe/Budapest date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
       - name: Letölthető kiadás készítése
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: Sűrűség 15 °C – v${{ github.run_number }}
+          tag_name: v${{ env.STAMP }}
+          name: Sűrűség 15 °C – ${{ env.STAMP }}
+          make_latest: false
           body: |
             Aláírt Android telepítő: **suruseg-15c-alairt.apk** (közvetlenül telepíthető).
             iPhone csomag: **suruseg-15c.ipa** (saját aláírással, pl. AltStore/Sideloadly).
