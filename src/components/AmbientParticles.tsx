@@ -3,9 +3,9 @@ import { useEffect, useRef, type CSSProperties } from "react";
 // Deterministic positions keep the backdrop identical before and after hydration.
 // Three depth layers: far (small, slow), mid, near (big, soft, faster parallax).
 const LAYERS = [
-  { count: 26, size: [3, 4], depth: 6, blur: 0 },
-  { count: 18, size: [5, 7], depth: 14, blur: 0.5 },
-  { count: 10, size: [8, 11], depth: 26, blur: 1.5 },
+  { count: 26, size: [3, 4], depth: 18, blur: 0 },
+  { count: 18, size: [5, 7], depth: 40, blur: 0.5 },
+  { count: 10, size: [8, 11], depth: 80, blur: 1.5 },
 ];
 
 const layers = LAYERS.map((layer, li) =>
@@ -16,7 +16,7 @@ const layers = LAYERS.map((layer, li) =>
       top: `${(n * 61 + 7) % 100}%`,
       "--particle-size": `${layer.size[index % 2]}px`,
       "--particle-blur": `${layer.blur}px`,
-      "--particle-duration": `${22 + (n % 9) * 3 - li * 3}s`,
+      "--particle-duration": `${12 + (n % 9) * 2 - li * 2}s`,
       "--particle-delay": `${-n * 2.3}s`,
     } as CSSProperties;
   }),
