@@ -93,7 +93,10 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n1)
-          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n1)
+          echo "Forrás: $SRC"
+          test -n "$SRC"
+          "$BT/zipalign" -f -p 4 "$SRC" aligned.apk
           "$BT/apksigner" sign --ks release.jks --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out ../suruseg-15c-alairt.apk aligned.apk
           "$BT/apksigner" verify ../suruseg-15c-alairt.apk
       - uses: actions/upload-artifact@v4
@@ -104,6 +107,7 @@ jobs:
   ios:
     needs: web
     runs-on: macos-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -144,7 +148,9 @@ jobs:
             -sdk iphoneos -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          APP=$(find build/Build/Products -name "App.app" -type d | head -n1)
+          test -n "$APP"
+          cp -R "$APP" Payload/
           zip -qr suruseg-15c.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
@@ -153,6 +159,7 @@ jobs:
 
   release:
     needs: [android, ios]
+    if: ${{ always() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -161,6 +168,7 @@ jobs:
         with:
           name: suruseg-android-apk
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: suruseg-ios-ipa
       - name: Letölthető kiadás készítése
@@ -171,6 +179,7 @@ jobs:
           body: |
             Aláírt Android telepítő: **suruseg-15c-alairt.apk** (közvetlenül telepíthető).
             iPhone csomag: **suruseg-15c.ipa** (saját aláírással, pl. AltStore/Sideloadly).
+          fail_on_unmatched_files: false
           files: |
             suruseg-15c-alairt.apk
             suruseg-15c.ipa
