@@ -248,9 +248,9 @@ body::before {
 
 @utility glass {
   background:
-    linear-gradient(135deg, oklch(1 0 0 / 11%), oklch(1 0 0 / 3%) 40%, oklch(1 0 0 / 1.5%) 60%, oklch(1 0 0 / 7%)),
-    oklch(0.32 0.05 295 / 55%);
-  backdrop-filter: blur(26px) saturate(200%) brightness(1.1);
+    linear-gradient(135deg, oklch(1 0 0 / 8%), oklch(1 0 0 / 2%) 40%, oklch(1 0 0 / 1%) 60%, oklch(1 0 0 / 5%)),
+    oklch(0.32 0.05 295 / 30%);
+  backdrop-filter: blur(32px) saturate(210%) brightness(1.12);
   border-color: var(--glass-edge);
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 26%),
@@ -294,7 +294,7 @@ body::before {
     0 0 0 1px color-mix(in oklab, var(--block-glow) 65%, transparent),
     0 0 28px color-mix(in oklab, var(--block-glow) 45%, transparent),
     0 18px 40px -12px var(--glass-shadow);
-  backdrop-filter: blur(30px) saturate(210%) brightness(1.12);
+  backdrop-filter: blur(36px) saturate(220%) brightness(1.14);
 }
 .glow-result { --block-glow: var(--amber-glow); }
 .glow-violet { --block-glow: var(--violet-glow); }
@@ -309,8 +309,8 @@ body::before {
 }
 .drag-lift .glass {
   background:
-    linear-gradient(135deg, oklch(1 0 0 / 13%), oklch(1 0 0 / 4%) 40%, oklch(1 0 0 / 2%) 60%, oklch(1 0 0 / 8%)),
-    color-mix(in oklch, oklch(0.34 0.06 295) 82%, var(--block-glow) 8%);
+    linear-gradient(135deg, oklch(1 0 0 / 10%), oklch(1 0 0 / 3%) 40%, oklch(1 0 0 / 1.5%) 60%, oklch(1 0 0 / 6%)),
+    color-mix(in oklch, oklch(0.34 0.06 295 / 45%) 82%, var(--block-glow) 8%);
 }
 .board-item { user-select: none; -webkit-touch-callout: none; }
 .board-item input { user-select: text; }
@@ -413,8 +413,8 @@ body::before {
   border: 1px solid color-mix(in oklab, var(--block-glow, var(--violet-glow)) 40%, transparent);
   background:
     linear-gradient(135deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2%) 50%, oklch(1 0 0 / 4%)),
-    color-mix(in oklab, var(--block-glow, var(--violet-glow)) 10%, transparent);
-  backdrop-filter: blur(20px) saturate(180%);
+    color-mix(in oklab, var(--block-glow, var(--violet-glow)) 7%, transparent);
+  backdrop-filter: blur(26px) saturate(190%);
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 18%),
     inset 0 0 22px color-mix(in oklab, var(--block-glow, var(--violet-glow)) 22%, transparent);
