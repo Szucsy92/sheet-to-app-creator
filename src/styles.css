@@ -248,9 +248,9 @@ body::before {
 
 @utility glass {
   background:
-    linear-gradient(135deg, oklch(1 0 0 / 9%), oklch(1 0 0 / 1.5%) 40%, oklch(1 0 0 / 0.5%) 60%, oklch(1 0 0 / 5%)),
-    var(--glass-surface);
-  backdrop-filter: blur(18px) saturate(190%) brightness(1.08);
+    linear-gradient(135deg, oklch(1 0 0 / 11%), oklch(1 0 0 / 3%) 40%, oklch(1 0 0 / 1.5%) 60%, oklch(1 0 0 / 7%)),
+    oklch(0.32 0.05 295 / 55%);
+  backdrop-filter: blur(26px) saturate(200%) brightness(1.1);
   border-color: var(--glass-edge);
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 26%),
@@ -294,7 +294,7 @@ body::before {
     0 0 0 1px color-mix(in oklab, var(--block-glow) 65%, transparent),
     0 0 28px color-mix(in oklab, var(--block-glow) 45%, transparent),
     0 18px 40px -12px var(--glass-shadow);
-  backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(210%) brightness(1.12);
 }
 .glow-result { --block-glow: var(--amber-glow); }
 .glow-violet { --block-glow: var(--violet-glow); }
@@ -307,7 +307,11 @@ body::before {
   border-color: color-mix(in oklab, var(--violet-glow) 45%, transparent);
   box-shadow: inset 0 1px 0 var(--glass-reflection), 0 0 16px -5px color-mix(in oklab, var(--violet-glow) 40%, transparent);
 }
-.drag-lift .glass { background: color-mix(in oklch, var(--background) 88%, var(--block-glow) 6%); }
+.drag-lift .glass {
+  background:
+    linear-gradient(135deg, oklch(1 0 0 / 13%), oklch(1 0 0 / 4%) 40%, oklch(1 0 0 / 2%) 60%, oklch(1 0 0 / 8%)),
+    color-mix(in oklch, oklch(0.34 0.06 295) 82%, var(--block-glow) 8%);
+}
 .board-item { user-select: none; -webkit-touch-callout: none; }
 .board-item input { user-select: text; }
 
@@ -406,9 +410,14 @@ body::before {
 .board-ghost > * { opacity: 0; }
 .board-ghost::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  border: 1.5px dashed color-mix(in oklab, var(--block-glow, var(--violet-glow)) 55%, transparent);
-  background: color-mix(in oklab, var(--block-glow, var(--violet-glow)) 7%, transparent);
-  box-shadow: inset 0 0 18px color-mix(in oklab, var(--block-glow, var(--violet-glow)) 25%, transparent);
+  border: 1px solid color-mix(in oklab, var(--block-glow, var(--violet-glow)) 40%, transparent);
+  background:
+    linear-gradient(135deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2%) 50%, oklch(1 0 0 / 4%)),
+    color-mix(in oklab, var(--block-glow, var(--violet-glow)) 10%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 18%),
+    inset 0 0 22px color-mix(in oklab, var(--block-glow, var(--violet-glow)) 22%, transparent);
 }
 @keyframes preview-in {
   from { opacity: 0; }
