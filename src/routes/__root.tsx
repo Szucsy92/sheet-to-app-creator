@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { registerServiceWorker } from "../lib/register-sw";
 import { AmbientParticles } from "../components/AmbientParticles";
+import { UpdateDialog } from "../components/UpdateDialog";
 
 function NotFoundComponent() {
   return (
@@ -128,6 +129,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <UpdateDialog />
     </QueryClientProvider>
   );
 }

@@ -31,10 +31,12 @@ npm run dev
 ## Android APK és iOS IPA készítése
 
 1. Töltsd fel a projektet a saját GitHub tárolódba.
-2. Actions fül → „APK és IPA készítés” → Run workflow.
-3. A lefutás végén automatikusan létrejön egy nyilvánosan letölthető kiadás a **Releases** oldalon:
+2. Minden `main`-re érkező commit után magától indul (kézzel: Actions → „Sűrűség 15 °C build” → Run workflow).
+3. A lefutás végén automatikusan létrejön egy kiadás a **Releases** oldalon:
    - `suruseg-15c-alairt.apk` – aláírt, közvetlenül telepíthető Android telepítő
    - `suruseg-15c.ipa` – aláíratlan IPA (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető)
 4. Ha a tároló nyilvános (Settings → General → Danger Zone → Change visibility → Make public), a Releases oldalról bárki letöltheti a telepítőt.
 
-Az app teljesen offline működik: a MSZ 3259 táblázat az appba van építve, a mérések a készüléken tárolódnak. Különleges engedély nem szükséges.
+Az app teljesen offline működik: a MSZ 3259 táblázat az appba van építve, a mérések a készüléken tárolódnak. Különleges engedély csak a frissítés telepítéséhez kell (a rendszer egyszer rákérdez).
+
+**Frissítés az appon belül (Android):** induláskor és előtérbe lépéskor (legfeljebb 10 percenként) az app megnézi a legújabb kiadást; ha újabb van, felugró ablakban felajánlja (*Később* / *Letöltés*), letölti és elindítja a telepítést. Ehhez a tárolónak nyilvánosnak kell lennie (az app hitelesítés nélkül olvassa a kiadásokat). A héj és a frissítő: `native/MainActivity.java`, a felugró ablak: `src/components/UpdateDialog.tsx`.

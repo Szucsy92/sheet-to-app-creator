@@ -1,12 +1,33 @@
-name: APK és IPA készítés
+name: Sűrűség 15 °C build
 
+# Minden main-re érkező commit után (vagy kézzel) aláírt APK-t és IPA-t épít, és kiadást készít belőlük (az app innen frissít).
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
   workflow_dispatch:
+
+concurrency:
+  group: build
+  cancel-in-progress: false
 
 env:
   BG: "#0b0814"
 
 jobs:
+  stamp:
+    runs-on: ubuntu-latest
+    outputs:
+      stamp: ${{ steps.s.outputs.stamp }}
+      code: ${{ steps.s.outputs.code }}
+    steps:
+      - id: s
+        run: |
+          # A versionCode a futás sorszáma (+ eltolás: Settings → Variables → VERSION_CODE_OFFSET); az app ezzel hasonlít.
+          echo "stamp=$(TZ=Europe/Budapest date +%Y.%m.%d-%H%M)" >> "$GITHUB_OUTPUT"
+          echo "code=$(( ${{ github.run_number }} + ${{ vars.VERSION_CODE_OFFSET || 0 }} ))" >> "$GITHUB_OUTPUT"
+
   web:
     runs-on: ubuntu-latest
     steps:
@@ -35,7 +56,7 @@ jobs:
           path: dist/client
 
   android:
-    needs: web
+    needs: [stamp, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +67,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Android eszközök ellenőrzése
+      - name: Android SDK
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> $GITHUB_ENV
           ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools"
@@ -54,13 +75,13 @@ jobs:
         with:
           name: web
           path: dist/client
-      - name: Natív eszközök telepítése
+      - name: Capacitor telepítése
         run: |
           rm -f package.json package-lock.json bun.lock bun.lockb
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add android
-      - name: Értesítési sáv kivédése
+      - name: Teljes képernyős héj és appon belüli frissítés
         run: |
           python3 - <<'PY'
           import os, re
@@ -83,59 +104,41 @@ jobs:
           src = src[:m.start()] + m.group(1) + body.rstrip() + add + "\n    " + m.group(3) + src[m.end():]
           open(path, "w", encoding="utf-8").write(src)
           print(src)
-          import glob
-          act = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)[0]
-          pkg = open(act, encoding="utf-8").read().split(";")[0]
-          open(act, "w", encoding="utf-8").write(pkg + """;
-
-          import android.os.Bundle;
-          import androidx.core.graphics.Insets;
-          import androidx.core.view.ViewCompat;
-          import androidx.core.view.WindowCompat;
-          import androidx.core.view.WindowInsetsCompat;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-                  final android.webkit.WebView web = getBridge().getWebView();
-                  final float d = getResources().getDisplayMetrics().density;
-                  ViewCompat.setOnApplyWindowInsetsListener(web, (v, wi) -> {
-                      Insets i = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-                      String js = "(function(){var s=document.documentElement.style;"
-                          + "s.setProperty('--native-top','" + (i.top / d) + "px');"
-                          + "s.setProperty('--native-bottom','" + (i.bottom / d) + "px');"
-                          + "s.setProperty('--native-left','" + (i.left / d) + "px');"
-                          + "s.setProperty('--native-right','" + (i.right / d) + "px');})()";
-                      web.post(() -> web.evaluateJavascript(js, null));
-                      web.setTag(js);
-                      return WindowInsetsCompat.CONSUMED;
-                  });
-                  web.setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
-                      @Override
-                      public void onPageFinished(android.webkit.WebView view, String url) {
-                          super.onPageFinished(view, url);
-                          Object js = view.getTag();
-                          if (js != null) view.evaluateJavascript(js.toString(), null);
-                      }
-                  });
-              }
-          }
-          """.replace("\n          ", "\n"))
           PY
+          # A héj és a frissítő: native/MainActivity.java (csomagnév és repó beírva)
+          ACT=$(find android/app/src/main/java -name MainActivity.java | head -n1)
+          test -n "$ACT"
+          PKG=$(grep -m1 -oP '^package \K[^;]+' "$ACT")
+          sed -e "s/__PKG__/$PKG/" -e "s#__RELEASE_REPO__#${GITHUB_REPOSITORY}#" native/MainActivity.java > "$ACT"
+          if grep -q "__RELEASE_REPO__\|__PKG__" "$ACT"; then echo "::error::A MainActivity helyőrzői nem íródtak be"; exit 1; fi
+          # Telepítési jog és a letöltési mappa (cache/updates) megosztása a rendszer-telepítővel
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          if "REQUEST_INSTALL_PACKAGES" not in s:
+              s = s.replace("<application", '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application', 1)
+          if "androidx.core.content.FileProvider" not in s:
+              s = s.replace("</application>", '    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">\n            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />\n        </provider>\n    </application>', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          mkdir -p android/app/src/main/res/xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<paths xmlns:android="http://schemas.android.com/apk/res/android">' \
+            '    <external-path name="my_images" path="." />' '    <cache-path name="my_cache_images" path="." />' '    <cache-path name="updates" path="updates/" />' \
+            '</paths>' > android/app/src/main/res/xml/file_paths.xml
+          # Növekvő versionCode, hogy az új APK a régire települjön
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ needs.stamp.outputs.code }}/; s/versionName \"[^\"]*\"/versionName \"${{ needs.stamp.outputs.stamp }}\"/" "$G"
+          grep -q "versionCode ${{ needs.stamp.outputs.code }}" "$G" || { echo "::error::A versionCode nem írható át"; exit 1; }
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
       - run: npx cap sync android
-      - name: Aláírt APK összeállítása
+      - name: Android APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n1)
           SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n1)
-          echo "Forrás: $SRC"
           test -n "$SRC"
           "$BT/zipalign" -f -p 4 "$SRC" aligned.apk
           "$BT/apksigner" sign --ks ../resources/signing/release.p12 --ks-type PKCS12 --ks-key-alias suruseg --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out ../suruseg-15c-alairt.apk aligned.apk
@@ -158,13 +161,13 @@ jobs:
         with:
           name: web
           path: dist/client
-      - name: Natív eszközök telepítése
+      - name: Capacitor telepítése
         run: |
           rm -f package.json package-lock.json bun.lock bun.lockb
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add ios
-      - name: Értesítési sáv beállítása
+      - name: Állapotsor
         run: |
           python3 - <<'PY'
           import plistlib
@@ -180,7 +183,7 @@ jobs:
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --ios --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
       - run: npx cap sync ios
-      - name: IPA összeállítása (Apple-aláírás nélkül)
+      - name: iOS IPA
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -derivedDataPath build \
@@ -199,7 +202,7 @@ jobs:
           path: suruseg-15c.ipa
 
   release:
-    needs: [android, ios]
+    needs: [stamp, android, ios]
     if: ${{ always() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -212,17 +215,14 @@ jobs:
         continue-on-error: true
         with:
           name: suruseg-ios-ipa
-      - name: Dátum
-        run: echo "STAMP=$(TZ=Europe/Budapest date +'%Y.%m.%d-%H%M')" >> $GITHUB_ENV
-      - name: Letölthető kiadás készítése
+      - name: Kiadás
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.STAMP }}
-          name: Sűrűség 15 °C – ${{ env.STAMP }}
-          make_latest: false
-          body: |
-            Aláírt Android telepítő: **suruseg-15c-alairt.apk** (közvetlenül telepíthető).
-            iPhone csomag: **suruseg-15c.ipa** (saját aláírással, pl. AltStore/Sideloadly).
+          # A címke végi szám az APK versionCode-ja: az app ezzel hasonlít.
+          tag_name: build-${{ needs.stamp.outputs.stamp }}-${{ needs.stamp.outputs.code }}
+          name: Sűrűség 15 °C ${{ needs.stamp.outputs.stamp }}
+          make_latest: true
+          body: ${{ needs.stamp.outputs.stamp }} (#${{ needs.stamp.outputs.code }}) · aláírt APK, az app magától frissít · iOS IPA (aláíratlan)
           fail_on_unmatched_files: false
           files: |
             suruseg-15c-alairt.apk
