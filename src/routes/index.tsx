@@ -507,7 +507,15 @@ function Index() {
                     <Button variant="ghost"
                       key={t.id}
                       type="button"
-                      onClick={() => setTankId(t.id)}
+                      onClick={() => {
+                        setTankId(t.id);
+                        // a tartály termékére vált (gázolaj/benzin); azonos terméknél a megadott sűrűség marad
+                        const p = PRODUCTS.find((x) => x.id === t.product);
+                        if (p && p.id !== product) {
+                          setProduct(p.id);
+                          if (p.density) setDensity(p.density);
+                        }
+                      }}
                       className={
                         "h-auto whitespace-normal rounded-lg border px-2.5 py-1.5 text-[13px] transition-colors " +
                         (t.id === activeTank.id
@@ -522,6 +530,7 @@ function Index() {
               )}
               <p className={"text-[11px] text-muted-foreground " + (TANKS.length > 1 ? "mt-2" : "")}>
                 <span className="font-semibold text-foreground">{activeTank.name}</span> · tartály száma: {activeTank.number}
+                {activeTank.product && ` · ${PRODUCTS.find((x) => x.id === activeTank.product)?.name ?? ""}`}
               </p>
               <label className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary px-2.5 py-2">
                 <span className="text-[12px] leading-tight text-muted-foreground">
