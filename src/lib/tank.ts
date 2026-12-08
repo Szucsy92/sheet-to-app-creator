@@ -1,10 +1,23 @@
-// Tartály űrtartalom-táblázat (tartály száma: 01304, PETROL Kft. 5/2026).
-// 1. oszlop: a mérőcső felső szájsíkja és a folyadékszint közötti távolság (cm)
-// 2. oszlop: a tartályban lévő folyadék űrtartalma (liter)
-// [távolság cm, térfogat l] – a távolság nő, a térfogat csökken.
-export const TANK_ID = "01304";
+// Tartályok űrtartalom-táblázatai.
+// Új tartály hozzáadása: 1) másold be a táblázatot [távolság cm, térfogat l] párokként (pl. lent a HETENY_RHD10_01304 mintájára),
+// 2) vedd fel a TANKS listába egy makeTank(...) sorral. A választó az appban magától megjelenik, ha több tartály van.
+// Táblázat oszlopai: 1. = a mérőcső felső szájsíkja és a folyadékszint közötti távolság (cm),
+// 2. = a tartályban lévő folyadék űrtartalma (liter). A távolság nő, a térfogat csökken.
+export type Tank = {
+  id: string; // egyedi, ékezet nélküli azonosító (ez kerül a mentésbe)
+  name: string; // megjelenő név
+  number: string; // tartály száma
+  table: Map<number, number>;
+  minCm: number;
+  maxCm: number;
+};
 
-const RAW: [number, number][] = [
+function makeTank(id: string, name: string, number: string, raw: [number, number][]): Tank {
+  const cms = raw.map(([cm]) => cm);
+  return { id, name, number, table: new Map(raw), minCm: Math.min(...cms), maxCm: Math.max(...cms) };
+}
+
+const HETENY_RHD10_01304: [number, number][] = [
   [217, 113], [216, 138], [215, 164], [214, 190], [213, 218], [212, 248], [211, 279], [210, 311],
   [209, 346], [208, 382], [207, 420], [206, 460], [205, 500], [204, 541], [203, 582], [202, 622],
   [201, 663], [200, 705], [199, 750], [198, 795], [197, 841], [196, 886], [195, 934], [194, 983],
@@ -30,9 +43,15 @@ const RAW: [number, number][] = [
   [60, 9825], [59, 9875], [58, 9923], [57, 9967], [56, 10008],
 ];
 
-export const TANK_TABLE = new Map<number, number>(RAW);
-export const TANK_MIN_CM = 56;
-export const TANK_MAX_CM = 217;
+export const TANKS: Tank[] = [
+  makeTank("heteny-rhd10", "Hetény RHD10", "01304", HETENY_RHD10_01304), // PETROL Kft., 5/2026
+];
+
+export const DEFAULT_TANK_ID = TANKS[0]!.id;
+
+export function getTank(id: string | undefined): Tank {
+  return TANKS.find((t) => t.id === id) ?? TANKS[0]!;
+}
 
 export type TankResult =
   | { ok: true; volume: number }
@@ -44,17 +63,17 @@ export type TankResult =
  * lineárisan interpoláljuk (az útmutató 3. oszlopa szerinti mm-enkénti
  * térfogatváltozással egyenértékű).
  */
-export function tankVolume(cm: number): TankResult {
+export function tankVolume(tank: Tank, cm: number): TankResult {
   if (!Number.isFinite(cm)) return { ok: false, message: "Érvénytelen" };
-  if (cm < TANK_MIN_CM || cm > TANK_MAX_CM) {
-    return { ok: false, message: `A táblázat ${TANK_MIN_CM}–${TANK_MAX_CM} cm között érvényes.` };
+  if (cm < tank.minCm || cm > tank.maxCm) {
+    return { ok: false, message: `Ennél a tartálynál ${tank.minCm}–${tank.maxCm} cm között érvényes a táblázat.` };
   }
   const lo = Math.floor(cm);
-  const vLo = TANK_TABLE.get(lo);
+  const vLo = tank.table.get(lo);
   if (vLo === undefined) return { ok: false, message: "Érvénytelen" };
   const frac = Math.round((cm - lo) * 1000) / 1000;
   if (frac === 0) return { ok: true, volume: vLo };
-  const vHi = TANK_TABLE.get(lo + 1);
+  const vHi = tank.table.get(lo + 1);
   if (vHi === undefined) return { ok: false, message: "Érvénytelen" };
   return { ok: true, volume: Math.round(vLo - frac * (vLo - vHi)) };
 }

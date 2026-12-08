@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
-import { TANK_ID, TANK_MAX_CM, TANK_MIN_CM, tankVolume } from "@/lib/tank";
+import { DEFAULT_TANK_ID, TANKS, getTank, tankVolume } from "@/lib/tank";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -257,6 +257,7 @@ function Index() {
   const [volume, setVolume] = useState("355");
   const [temp, setTemp] = useState("24");
   const [tankCm, setTankCm] = useState("");
+  const [tankId, setTankId] = useState(DEFAULT_TANK_ID);
 
   // utolsó mért értékek visszatöltése
   useEffect(() => {
@@ -269,12 +270,14 @@ function Index() {
         volume?: string;
         temp?: string;
         tankCm?: string;
+        tankId?: string;
       };
       if (s.product) setProduct(s.product);
       if (s.density) setDensity(s.density);
       if (s.volume) setVolume(s.volume);
       if (s.temp) setTemp(s.temp);
       if (s.tankCm) setTankCm(s.tankCm);
+      if (s.tankId) setTankId(getTank(s.tankId).id);
     } catch {
       /* ignore */
     }
@@ -282,11 +285,11 @@ function Index() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ product, density, volume, temp, tankCm }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ product, density, volume, temp, tankCm, tankId }));
     } catch {
       /* ignore */
     }
-  }, [product, density, volume, temp, tankCm]);
+  }, [product, density, volume, temp, tankCm, tankId]);
 
   // előzmények betöltése
   useEffect(() => {
@@ -320,10 +323,11 @@ function Index() {
   }, [density, volume, temp]);
 
   // tartály: szint (cm, a mérőcső tetejétől) -> térfogat a táblázatból -> 15 °C-ra átszámítva
+  const activeTank = getTank(tankId);
   const tank = useMemo(() => {
     if (tankCm.trim() === "") return null;
-    return tankVolume(Number.parseFloat(tankCm.replace(",", ".")));
-  }, [tankCm]);
+    return tankVolume(activeTank, Number.parseFloat(tankCm.replace(",", ".")));
+  }, [tankCm, activeTank]);
   const tankCorrected = useMemo(() => {
     if (!tank || !tank.ok) return null;
     const d = Number.parseFloat(density);
@@ -483,7 +487,7 @@ function Index() {
             className="h-auto min-w-0 flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
           >
             <span className="truncate">
-              <span className="font-semibold text-foreground">Tartály</span>
+              <span className="font-semibold text-foreground">{TANKS.length > 1 ? activeTank.name : "Tartály"}</span>
             </span>
             <span
               className={"transition-transform duration-200 " + (tankOpen !== tankUp ? "rotate-180" : "")}
@@ -497,8 +501,27 @@ function Index() {
               style={tankBox ? { left: tankBox.left, width: tankBox.width } : undefined}
               className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (tankUp ? "bottom-full mb-2 origin-bottom slide-in-from-bottom-1" : "top-full mt-2 origin-top slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}
             >
-              <p className="text-[11px] text-muted-foreground">
-                Tartály száma: <span className="font-semibold text-foreground">{TANK_ID}</span>
+              {TANKS.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {TANKS.map((t) => (
+                    <Button variant="ghost"
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTankId(t.id)}
+                      className={
+                        "h-auto whitespace-normal rounded-lg border px-2.5 py-1.5 text-[13px] transition-colors " +
+                        (t.id === activeTank.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-secondary text-foreground hover:border-primary/50")
+                      }
+                    >
+                      {t.name}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <p className={"text-[11px] text-muted-foreground " + (TANKS.length > 1 ? "mt-2" : "")}>
+                <span className="font-semibold text-foreground">{activeTank.name}</span> · tartály száma: {activeTank.number}
               </p>
               <label className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary px-2.5 py-2">
                 <span className="text-[12px] leading-tight text-muted-foreground">
@@ -509,8 +532,8 @@ function Index() {
                     type="number"
                     inputMode="decimal"
                     step="0.1"
-                    min={TANK_MIN_CM}
-                    max={TANK_MAX_CM}
+                    min={activeTank.minCm}
+                    max={activeTank.maxCm}
                     value={tankCm}
                     onChange={(e) => setTankCm(e.target.value)}
                     className="w-20 bg-transparent text-right text-[22px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
@@ -558,7 +581,7 @@ function Index() {
                 Átvétel a mért térfogatba
               </Button>
               <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
-                Érvényes: {TANK_MIN_CM}–{TANK_MAX_CM} cm, tizedes cm is megadható (a táblázat közbülső
+                Érvényes: {activeTank.minCm}–{activeTank.maxCm} cm, tizedes cm is megadható (a táblázat közbülső
                 értékeit lineárisan számoljuk). Bizonytalanság: ±1 %.
               </p>
             </div>

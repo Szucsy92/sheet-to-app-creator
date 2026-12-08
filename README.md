@@ -30,7 +30,7 @@ npm run dev
 
 ## Tartálymérés
 
-A felső sávban a **Tartály** fülön megadható a folyadékszint cm-ben (a mérőcső felső síkjától mérve, tizedessel is). Az app a 01304-es tartály űrtartalom-táblázatából (56–217 cm) kiszámolja a térfogatot, és a megadott sűrűséggel és hőfokkal 15 °C-ra is átszámolja. Az *Átvétel a mért térfogatba* gomb a főképernyő térfogat mezőjébe írja az értéket. Más tartályhoz a `src/lib/tank.ts` táblázatát kell cserélni.
+A felső sávban a **Tartály** fülön megadható a folyadékszint cm-ben (a mérőcső felső síkjától mérve, tizedessel is). Az app a 01304-es tartály űrtartalom-táblázatából (56–217 cm) kiszámolja a térfogatot, és a megadott sűrűséggel és hőfokkal 15 °C-ra is átszámolja. Az *Átvétel a mért térfogatba* gomb a főképernyő térfogat mezőjébe írja az értéket. Új tartály hozzáadása: a táblázatot [cm, liter] párokként add hozzá a `src/lib/tank.ts`-hez, és vedd fel a `TANKS` listába; két vagy több tartálynál a Tartály fülön megjelenik a választó.
 
 ## Android APK és iOS IPA készítése
 
