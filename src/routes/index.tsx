@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
 import { DEFAULT_TANK_ID, SITES, TANKS, getTank, tankShortName, tankVolume, tanksOfSite } from "@/lib/tank";
@@ -242,7 +242,11 @@ function Index() {
   const { order, hidden, saveOrder, hide, resetOrder } = useBlockOrder();
   const [pickerUp, setPickerUp] = useState(false);
   const [historyUp, setHistoryUp] = useState(false);
-  const [tankUp, setTankUp] = useState(false);
+  // a tartálypanel függőleges helye: mindig a látható képernyőn belül marad (nem kell görgetni, nem lóg ki)
+  const [tankPos, setTankPos] = useState<{ top: number; up: boolean } | null>(null);
+  const [viewTick, setViewTick] = useState(0);
+  const tankPanelRef = useRef<HTMLDivElement>(null);
+  const tankUp = tankPos?.up ?? false;
   // a tartálypanel a teljes tábla szélességét használja, a bal szélhez igazítva
   const [tankBox, setTankBox] = useState<{ left: number; width: number } | null>(null);
   const opensUp = (el: HTMLElement | null, need: number) => {
@@ -381,6 +385,37 @@ function Index() {
     if (![d, t].every((n) => Number.isFinite(n))) return null;
     return calculate(d, tank.volume, t);
   }, [tank, density, temp]);
+
+  // a panel méretének mérése és a képernyőre igazítása; átméretezéskor, görgetéskor és tartalomváltáskor újraszámolja
+  useEffect(() => {
+    if (!tankOpen) return;
+    const bump = () => setViewTick((n) => n + 1);
+    window.addEventListener("resize", bump);
+    window.addEventListener("scroll", bump, true);
+    window.visualViewport?.addEventListener("resize", bump);
+    return () => {
+      window.removeEventListener("resize", bump);
+      window.removeEventListener("scroll", bump, true);
+      window.visualViewport?.removeEventListener("resize", bump);
+    };
+  }, [tankOpen]);
+  useLayoutEffect(() => {
+    if (!tankOpen) return;
+    const wrap = tankRef.current;
+    const panel = tankPanelRef.current;
+    if (!wrap || !panel) return;
+    const M = 8;
+    const h = panel.offsetHeight;
+    const r = wrap.getBoundingClientRect();
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    let top: number;
+    let up = false;
+    if (r.bottom + M + h <= vh - M) top = r.height + M; // lent elfér
+    else if (r.top - M - h >= M) { top = -(h + M); up = true; } // fent elfér
+    else top = Math.max(M, Math.min(r.top, vh - M - h)) - r.top; // egyik sem: a képernyőn belülre tolva
+    top = Math.round(top);
+    setTankPos((p) => (p && p.top === top && p.up === up ? p : { top, up }));
+  }, [tankOpen, tank, tankCorrected, tankId, viewTick]);
 
   const blocks: Record<string, ReactNode> = {
     product: (
@@ -525,7 +560,7 @@ function Index() {
               const board = el?.closest(".board-layout")?.getBoundingClientRect();
               const me = el?.getBoundingClientRect();
               if (board && me) setTankBox({ left: board.left - me.left, width: board.width });
-              setTankUp(opensUp(el, 340));
+              setTankPos(null);
               setTankOpen((o) => !o);
               setTankListOpen(false);
               setPickerOpen(false);
@@ -544,9 +579,14 @@ function Index() {
           </Button>
           {tankOpen && (
             <div
+              ref={tankPanelRef}
               data-panel
-              style={tankBox ? { left: tankBox.left, width: tankBox.width } : undefined}
-              className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (tankUp ? "bottom-full mb-2 origin-bottom slide-in-from-bottom-1" : "top-full mt-2 origin-top slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}
+              style={{
+                ...(tankBox ? { left: tankBox.left, width: tankBox.width } : {}),
+                top: tankPos ? tankPos.top : "100%",
+                visibility: tankPos ? "visible" : "hidden",
+              }}
+              className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (tankUp ? "origin-bottom" : "origin-top") + " rounded-xl border glass-strong px-2.5 py-2 shadow-xl duration-150"}
             >
               {/* telephely fülek: Hetény, Várpalota, ... */}
               <div role="tablist" className="flex flex-wrap gap-1.5">
@@ -558,7 +598,7 @@ function Index() {
                     aria-selected={site === activeTank.site}
                     onClick={() => selectSite(site)}
                     className={
-                      "h-auto flex-1 whitespace-normal rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition-colors " +
+                      "h-auto flex-1 whitespace-normal rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition-colors " +
                       (site === activeTank.site
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-secondary text-foreground hover:border-primary/50")
@@ -569,18 +609,18 @@ function Index() {
                 ))}
               </div>
               {/* a telephely tartályai lenyíló listában, a kiválasztott jelenik meg az ablakban */}
-              <div className="mt-2">
+              <div className="relative mt-1.5">
                 <Button variant="ghost"
                   type="button"
                   aria-expanded={tankListOpen}
                   onClick={() => setTankListOpen((o) => !o)}
-                  className="h-auto flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-[13px] text-foreground"
+                  className="h-auto flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-border bg-secondary px-2.5 py-1 text-[13px] text-foreground"
                 >
                   <span className="truncate font-semibold">{tankShortName(activeTank)}</span>
                   <span className={"transition-transform duration-200 " + (tankListOpen ? "rotate-180" : "")}>▾</span>
                 </Button>
                 {tankListOpen && (
-                  <div className="mt-1 space-y-1 rounded-lg border border-border bg-background/40 p-1">
+                  <div className="glass-strong absolute inset-x-0 top-full z-10 mt-1 space-y-1 rounded-lg border border-border p-1 shadow-xl">
                     {siteTanks.map((t) => (
                       <Button variant="ghost"
                         key={t.id}
@@ -590,7 +630,7 @@ function Index() {
                           setTankListOpen(false);
                         }}
                         className={
-                          "h-auto w-full whitespace-normal rounded-md border px-2.5 py-1.5 text-center text-[13px] transition-colors " +
+                          "h-auto w-full whitespace-normal rounded-md border px-2.5 py-1 text-center text-[13px] transition-colors " +
                           (t.id === activeTank.id
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-border bg-secondary text-foreground hover:border-primary/50")
@@ -602,11 +642,11 @@ function Index() {
                   </div>
                 )}
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-1.5 truncate text-[11px] text-muted-foreground">
                 <span className="font-semibold text-foreground">{activeTank.name}</span> · tartály száma: {activeTank.number}
                 {activeTank.product && ` · ${PRODUCTS.find((x) => x.id === activeTank.product)?.name ?? ""}`}
               </p>
-              <label className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary px-2.5 py-2">
+              <label className="mt-1.5 flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary px-2.5 py-1.5">
                 <span className="text-[12px] leading-tight text-muted-foreground">
                   szint a mérőcső tetejétől
                 </span>
@@ -619,7 +659,7 @@ function Index() {
                     max={activeTank.maxCm}
                     value={tankCm}
                     onChange={(e) => setTankCm(e.target.value)}
-                    className="w-20 bg-transparent text-right text-[22px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
+                    className="w-20 bg-transparent text-right text-[20px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
                     placeholder="0"
                   />
                   <span className="shrink-0 text-xs text-muted-foreground">cm</span>
@@ -627,10 +667,10 @@ function Index() {
               </label>
 
               {tank && !tank.ok && (
-                <p className="mt-2 text-[11px] text-destructive">{tank.message}</p>
+                <p className="mt-1.5 text-[11px] text-destructive">{tank.message}</p>
               )}
               {tank && tank.ok && (
-                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 border-t border-border pt-2 text-[11px]">
+                <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 border-t border-border pt-1.5 text-[11px]">
                   <span className="text-muted-foreground">Táblázat szerinti térfogat</span>
                   <span className="text-[13px] font-semibold text-foreground">{tank.volume} dm³</span>
                   <span className="text-muted-foreground">
@@ -659,13 +699,12 @@ function Index() {
                     setTankOpen(false);
                   }
                 }}
-                className="mt-2 w-full rounded-lg border border-border py-1.5 text-[12px] font-semibold text-foreground hover:bg-background disabled:opacity-40"
+                className="mt-1.5 h-auto w-full rounded-lg border border-border py-1 text-[12px] font-semibold text-foreground hover:bg-background disabled:opacity-40"
               >
                 Átvétel a mért térfogatba
               </Button>
-              <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
-                Érvényes: {activeTank.minCm}–{activeTank.maxCm} cm, tizedes cm is megadható (a táblázat közbülső
-                értékeit lineárisan számoljuk). Bizonytalanság: ±1 %.
+              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                Érvényes: {activeTank.minCm}–{activeTank.maxCm} cm · tizedes is adható · bizonytalanság: ±1 %
               </p>
             </div>
           )}
