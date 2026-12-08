@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePanelPlacement } from "@/hooks/use-panel-placement";
 import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
 import { DEFAULT_TANK_ID, SITES, TANKS, getTank, tankShortName, tankVolume, tanksOfSite } from "@/lib/tank";
@@ -240,21 +241,12 @@ function Index() {
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, []);
   const { order, hidden, saveOrder, hide, resetOrder } = useBlockOrder();
-  const [pickerUp, setPickerUp] = useState(false);
-  const [historyUp, setHistoryUp] = useState(false);
-  // a tartálypanel függőleges helye: mindig a látható képernyőn belül marad (nem kell görgetni, nem lóg ki)
-  const [tankPos, setTankPos] = useState<{ top: number; up: boolean } | null>(null);
-  const [viewTick, setViewTick] = useState(0);
+  const pickerPanelRef = useRef<HTMLDivElement>(null);
+  const historyPanelRef = useRef<HTMLDivElement>(null);
   const tankPanelRef = useRef<HTMLDivElement>(null);
-  const tankUp = tankPos?.up ?? false;
-  // a tartálypanel a teljes tábla szélességét használja, a bal szélhez igazítva
-  const [tankBox, setTankBox] = useState<{ left: number; width: number } | null>(null);
-  const opensUp = (el: HTMLElement | null, need: number) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    const vh = window.visualViewport?.height ?? window.innerHeight;
-    return vh - r.bottom < need && r.top > vh - r.bottom;
-  };
+  const { style: pickerStyle, up: pickerUp } = usePanelPlacement(pickerOpen, pickerRef, pickerPanelRef);
+  const { style: historyStyle, up: historyUp } = usePanelPlacement(historyOpen, historyRef, historyPanelRef);
+  const { style: tankStyle, up: tankUp } = usePanelPlacement(tankOpen, tankRef, tankPanelRef, true);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [product, setProduct] = useState<string>("benzin");
   const [density, setDensity] = useState("0.817");
@@ -386,44 +378,12 @@ function Index() {
     return calculate(d, tank.volume, t);
   }, [tank, density, temp]);
 
-  // a panel méretének mérése és a képernyőre igazítása; átméretezéskor, görgetéskor és tartalomváltáskor újraszámolja
-  useEffect(() => {
-    if (!tankOpen) return;
-    const bump = () => setViewTick((n) => n + 1);
-    window.addEventListener("resize", bump);
-    window.addEventListener("scroll", bump, true);
-    window.visualViewport?.addEventListener("resize", bump);
-    return () => {
-      window.removeEventListener("resize", bump);
-      window.removeEventListener("scroll", bump, true);
-      window.visualViewport?.removeEventListener("resize", bump);
-    };
-  }, [tankOpen]);
-  useLayoutEffect(() => {
-    if (!tankOpen) return;
-    const wrap = tankRef.current;
-    const panel = tankPanelRef.current;
-    if (!wrap || !panel) return;
-    const M = 8;
-    const h = panel.offsetHeight;
-    const r = wrap.getBoundingClientRect();
-    const vh = window.visualViewport?.height ?? window.innerHeight;
-    let top: number;
-    let up = false;
-    if (r.bottom + M + h <= vh - M) top = r.height + M; // lent elfér
-    else if (r.top - M - h >= M) { top = -(h + M); up = true; } // fent elfér
-    else top = Math.max(M, Math.min(r.top, vh - M - h)) - r.top; // egyik sem: a képernyőn belülre tolva
-    top = Math.round(top);
-    setTankPos((p) => (p && p.top === top && p.up === up ? p : { top, up }));
-  }, [tankOpen, tank, tankCorrected, tankId, viewTick]);
-
   const blocks: Record<string, ReactNode> = {
     product: (
         <div ref={pickerRef} className="relative">
           <Button variant="ghost"
             type="button"
             onClick={() => {
-              setPickerUp(opensUp(pickerRef.current, 240));
               setPickerOpen((o) => !o);
               setHistoryOpen(false);
               setTankOpen(false);
@@ -440,7 +400,7 @@ function Index() {
             </span>
           </Button>
           {pickerOpen && (
-            <div data-panel className={"board-panel absolute left-0 z-50 animate-in fade-in-0 zoom-in-95 " + (pickerUp ? "bottom-full mb-2 origin-bottom-left slide-in-from-bottom-1" : "top-full mt-2 origin-top-left slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}>
+            <div ref={pickerPanelRef} data-panel style={pickerStyle} className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (pickerUp ? "origin-bottom-left" : "origin-top-left") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}>
               <WheelList className="max-h-40 space-y-1">
                 {PRODUCTS.map((p) => (
                   <Button variant="ghost"
@@ -474,7 +434,6 @@ function Index() {
           <Button variant="ghost"
             type="button"
             onClick={() => {
-              setHistoryUp(opensUp(historyRef.current, 320));
               setHistoryOpen((o) => !o);
               setPickerOpen(false);
               setTankOpen(false);
@@ -491,7 +450,7 @@ function Index() {
             </span>
           </Button>
           {historyOpen && (
-            <div data-panel className={"board-panel absolute right-0 z-50 animate-in fade-in-0 zoom-in-95 " + (historyUp ? "bottom-full mb-2 origin-bottom-right slide-in-from-bottom-1" : "top-full mt-2 origin-top-right slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}>
+            <div ref={historyPanelRef} data-panel style={historyStyle} className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (historyUp ? "origin-bottom-right" : "origin-top-right") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}>
               {history.length === 0 && (
                 <p className="text-[11px] text-muted-foreground">Még nincs mentett mérés.</p>
               )}
@@ -556,11 +515,6 @@ function Index() {
           <Button variant="ghost"
             type="button"
             onClick={() => {
-              const el = tankRef.current;
-              const board = el?.closest(".board-layout")?.getBoundingClientRect();
-              const me = el?.getBoundingClientRect();
-              if (board && me) setTankBox({ left: board.left - me.left, width: board.width });
-              setTankPos(null);
               setTankOpen((o) => !o);
               setTankListOpen(false);
               setPickerOpen(false);
@@ -581,11 +535,7 @@ function Index() {
             <div
               ref={tankPanelRef}
               data-panel
-              style={{
-                ...(tankBox ? { left: tankBox.left, width: tankBox.width } : {}),
-                top: tankPos ? tankPos.top : "100%",
-                visibility: tankPos ? "visible" : "hidden",
-              }}
+              style={tankStyle}
               className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (tankUp ? "origin-bottom" : "origin-top") + " rounded-xl border glass-strong px-2.5 py-2 shadow-xl duration-150"}
             >
               {/* telephely fülek: Hetény, Várpalota, ... */}
@@ -620,7 +570,7 @@ function Index() {
                   <span className={"transition-transform duration-200 " + (tankListOpen ? "rotate-180" : "")}>▾</span>
                 </Button>
                 {tankListOpen && (
-                  <div className="glass-strong absolute inset-x-0 top-full z-10 mt-1 space-y-1 rounded-lg border border-border p-1 shadow-xl">
+                  <div className="glass-strong relative z-10 mt-1 space-y-1 rounded-lg border border-border p-1 shadow-xl">
                     {siteTanks.map((t) => (
                       <Button variant="ghost"
                         key={t.id}

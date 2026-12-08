@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
+- Position all calculator popups through usePanelPlacement using measured dimensions and safe visual-viewport bounds; constrain tall content with scrolling so moved tabs and the keyboard cannot push panels offscreen.
+
 - Keep each calculator field and control as its own SortableBoard block with no forced column spans; this allows independent placement in either column. Migrate legacy saved block IDs when the block list changes.
 - Use compatible row-based live drag placement; DragOverlay follows the destination width and preserves the pointer anchor, while translation-only layout animations avoid stretching content. Focus only scales fields (no column spans).
 - Retarget layout animations from current visual rectangles and apply immediate placement with side-zone hysteresis using settled rectangles; this keeps row movement dynamic without boundary flicker.
