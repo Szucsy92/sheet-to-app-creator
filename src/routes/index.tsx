@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
-import { DEFAULT_TANK_ID, TANKS, getTank, tankVolume } from "@/lib/tank";
+import { DEFAULT_TANK_ID, SITES, TANKS, getTank, tankShortName, tankVolume, tanksOfSite } from "@/lib/tank";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -256,8 +256,12 @@ function Index() {
   const [density, setDensity] = useState("0.817");
   const [volume, setVolume] = useState("355");
   const [temp, setTemp] = useState("24");
-  const [tankCm, setTankCm] = useState("");
+  // tartályonként külön jegyzett szint (cm); a kiválasztott tartály és telephelyenként az utoljára használt tartály is mentődik
+  const [tankCms, setTankCms] = useState<Record<string, string>>({});
   const [tankId, setTankId] = useState(DEFAULT_TANK_ID);
+  const [siteTank, setSiteTank] = useState<Record<string, string>>({});
+  const [tankListOpen, setTankListOpen] = useState(false);
+  const stored = useRef(false);
 
   // utolsó mért értékek visszatöltése
   useEffect(() => {
@@ -269,27 +273,49 @@ function Index() {
         density?: string;
         volume?: string;
         temp?: string;
-        tankCm?: string;
+        tankCm?: string; // régi, tartályonként nem külön mentett formátum
+        tankCms?: Record<string, string>;
         tankId?: string;
+        siteTank?: Record<string, string>;
       };
       if (s.product) setProduct(s.product);
       if (s.density) setDensity(s.density);
       if (s.volume) setVolume(s.volume);
       if (s.temp) setTemp(s.temp);
-      if (s.tankCm) setTankCm(s.tankCm);
-      if (s.tankId) setTankId(getTank(s.tankId).id);
+      const id = s.tankId ? getTank(s.tankId).id : DEFAULT_TANK_ID;
+      const cms: Record<string, string> = {};
+      for (const t of TANKS) {
+        const v = s.tankCms?.[t.id];
+        if (typeof v === "string" && v !== "") cms[t.id] = v;
+      }
+      if (s.tankCm && !cms[id]) cms[id] = s.tankCm;
+      const sites: Record<string, string> = {};
+      for (const site of SITES) {
+        const v = s.siteTank?.[site];
+        if (typeof v === "string" && getTank(v).id === v && getTank(v).site === site) sites[site] = v;
+      }
+      sites[getTank(id).site] = id;
+      setTankCms(cms);
+      setSiteTank(sites);
+      setTankId(id);
     } catch {
       /* ignore */
+    } finally {
+      stored.current = true;
     }
   }, []);
 
   useEffect(() => {
+    if (!stored.current) return; // betöltés előtt ne írjuk felül a mentést az alapértékekkel
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ product, density, volume, temp, tankCm, tankId }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ product, density, volume, temp, tankCms, tankId, siteTank }),
+      );
     } catch {
       /* ignore */
     }
-  }, [product, density, volume, temp, tankCm, tankId]);
+  }, [product, density, volume, temp, tankCms, tankId, siteTank]);
 
   // előzmények betöltése
   useEffect(() => {
@@ -324,6 +350,26 @@ function Index() {
 
   // tartály: szint (cm, a mérőcső tetejétől) -> térfogat a táblázatból -> 15 °C-ra átszámítva
   const activeTank = getTank(tankId);
+  const tankCm = tankCms[tankId] ?? "";
+  const setTankCm = (v: string) => setTankCms((m) => ({ ...m, [tankId]: v }));
+  const siteTanks = tanksOfSite(activeTank.site);
+  const selectTank = (t: (typeof TANKS)[number]) => {
+    setTankId(t.id);
+    setSiteTank((m) => ({ ...m, [t.site]: t.id }));
+    // a tartály termékére vált (gázolaj/benzin); azonos terméknél a megadott sűrűség marad
+    const p = PRODUCTS.find((x) => x.id === t.product);
+    if (p && p.id !== product) {
+      setProduct(p.id);
+      if (p.density) setDensity(p.density);
+    }
+  };
+  const selectSite = (site: string) => {
+    if (site === activeTank.site) return;
+    const list = tanksOfSite(site);
+    const next = list.find((t) => t.id === siteTank[site]) ?? list[0];
+    if (next) selectTank(next);
+    setTankListOpen(false);
+  };
   const tank = useMemo(() => {
     if (tankCm.trim() === "") return null;
     return tankVolume(activeTank, Number.parseFloat(tankCm.replace(",", ".")));
@@ -481,13 +527,14 @@ function Index() {
               if (board && me) setTankBox({ left: board.left - me.left, width: board.width });
               setTankUp(opensUp(el, 340));
               setTankOpen((o) => !o);
+              setTankListOpen(false);
               setPickerOpen(false);
               setHistoryOpen(false);
             }}
             className="h-auto min-w-0 flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
           >
             <span className="truncate">
-              <span className="font-semibold text-foreground">{TANKS.length > 1 ? activeTank.name : "Tartály"}</span>
+              <span className="font-semibold text-foreground">{activeTank.name}</span>
             </span>
             <span
               className={"transition-transform duration-200 " + (tankOpen !== tankUp ? "rotate-180" : "")}
@@ -501,34 +548,61 @@ function Index() {
               style={tankBox ? { left: tankBox.left, width: tankBox.width } : undefined}
               className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (tankUp ? "bottom-full mb-2 origin-bottom slide-in-from-bottom-1" : "top-full mt-2 origin-top slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}
             >
-              {TANKS.length > 1 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {TANKS.map((t) => (
-                    <Button variant="ghost"
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        setTankId(t.id);
-                        // a tartály termékére vált (gázolaj/benzin); azonos terméknél a megadott sűrűség marad
-                        const p = PRODUCTS.find((x) => x.id === t.product);
-                        if (p && p.id !== product) {
-                          setProduct(p.id);
-                          if (p.density) setDensity(p.density);
+              {/* telephely fülek: Hetény, Várpalota, ... */}
+              <div role="tablist" className="flex flex-wrap gap-1.5">
+                {SITES.map((site) => (
+                  <Button variant="ghost"
+                    key={site}
+                    type="button"
+                    role="tab"
+                    aria-selected={site === activeTank.site}
+                    onClick={() => selectSite(site)}
+                    className={
+                      "h-auto flex-1 whitespace-normal rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition-colors " +
+                      (site === activeTank.site
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-secondary text-foreground hover:border-primary/50")
+                    }
+                  >
+                    {site}
+                  </Button>
+                ))}
+              </div>
+              {/* a telephely tartályai lenyíló listában, a kiválasztott jelenik meg az ablakban */}
+              <div className="mt-2">
+                <Button variant="ghost"
+                  type="button"
+                  aria-expanded={tankListOpen}
+                  onClick={() => setTankListOpen((o) => !o)}
+                  className="h-auto flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-[13px] text-foreground"
+                >
+                  <span className="truncate font-semibold">{tankShortName(activeTank)}</span>
+                  <span className={"transition-transform duration-200 " + (tankListOpen ? "rotate-180" : "")}>▾</span>
+                </Button>
+                {tankListOpen && (
+                  <div className="mt-1 space-y-1 rounded-lg border border-border bg-background/40 p-1">
+                    {siteTanks.map((t) => (
+                      <Button variant="ghost"
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          selectTank(t);
+                          setTankListOpen(false);
+                        }}
+                        className={
+                          "h-auto w-full whitespace-normal rounded-md border px-2.5 py-1.5 text-center text-[13px] transition-colors " +
+                          (t.id === activeTank.id
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-secondary text-foreground hover:border-primary/50")
                         }
-                      }}
-                      className={
-                        "h-auto whitespace-normal rounded-lg border px-2.5 py-1.5 text-[13px] transition-colors " +
-                        (t.id === activeTank.id
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-secondary text-foreground hover:border-primary/50")
-                      }
-                    >
-                      {t.name}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              <p className={"text-[11px] text-muted-foreground " + (TANKS.length > 1 ? "mt-2" : "")}>
+                      >
+                        {tankShortName(t)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
                 <span className="font-semibold text-foreground">{activeTank.name}</span> · tartály száma: {activeTank.number}
                 {activeTank.product && ` · ${PRODUCTS.find((x) => x.id === activeTank.product)?.name ?? ""}`}
               </p>

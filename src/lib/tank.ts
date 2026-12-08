@@ -1,10 +1,11 @@
 // Tartályok űrtartalom-táblázatai.
 // Új tartály hozzáadása: 1) másold be a táblázatot [távolság cm, térfogat l] párokként (pl. lent a HETENY_RHD10_01304 mintájára),
-// 2) vedd fel a TANKS listába egy makeTank(...) sorral. A választó az appban magától megjelenik, ha több tartály van.
+// 2) vedd fel a TANKS listába egy makeTank(id, telephely, név, szám, táblázat, termék) sorral; a telephely szerint külön fülre kerül. A választó az appban magától megjelenik, ha több tartály van.
 // Táblázat oszlopai: 1. = a mérőcső felső szájsíkja és a folyadékszint közötti távolság (cm),
 // 2. = a tartályban lévő folyadék űrtartalma (liter). A távolság nő, a térfogat csökken.
 export type Tank = {
   id: string; // egyedi, ékezet nélküli azonosító (ez kerül a mentésbe)
+  site: string; // telephely (a Tartály fülön ez szerint vannak szétválasztva), pl. "Hetény", "Várpalota"
   name: string; // megjelenő név
   number: string; // tartály száma
   product?: "benzin" | "gazolaj"; // a tartályban tárolt termék (a Termék választóval egyezik)
@@ -15,13 +16,14 @@ export type Tank = {
 
 function makeTank(
   id: string,
+  site: string,
   name: string,
   number: string,
   raw: [number, number][],
   product?: "benzin" | "gazolaj",
 ): Tank {
   const cms = raw.map(([cm]) => cm);
-  const tank: Tank = { id, name, number, table: new Map(raw), minCm: Math.min(...cms), maxCm: Math.max(...cms) };
+  const tank: Tank = { id, site, name, number, table: new Map(raw), minCm: Math.min(...cms), maxCm: Math.max(...cms) };
   if (product) tank.product = product;
   return tank;
 }
@@ -122,13 +124,23 @@ const VARPALOTA_25_B = descending(388,
 );
 
 export const TANKS: Tank[] = [
-  makeTank("heteny-rhd10", "Hetény RHD10", "01304", HETENY_RHD10_01304), // PETROL Kft., 5/2026
-  makeTank("varpalota-25-go", "Várpalota 25 GO", "2/go", VARPALOTA_25_GO, "gazolaj"),
-  makeTank("varpalota-50-go", "Várpalota 50 GO", "3/0251509", VARPALOTA_50_GO, "gazolaj"),
-  makeTank("varpalota-25-b", "Várpalota 25 B", "1", VARPALOTA_25_B, "benzin"),
+  makeTank("heteny-rhd10", "Hetény", "Hetény RHD10", "01304", HETENY_RHD10_01304), // PETROL Kft., 5/2026
+  makeTank("varpalota-25-go", "Várpalota", "Várpalota 25 GO", "2/go", VARPALOTA_25_GO, "gazolaj"),
+  makeTank("varpalota-50-go", "Várpalota", "Várpalota 50 GO", "3/0251509", VARPALOTA_50_GO, "gazolaj"),
+  makeTank("varpalota-25-b", "Várpalota", "Várpalota 25 B", "1", VARPALOTA_25_B, "benzin"),
 ];
 
 export const DEFAULT_TANK_ID = TANKS[0]!.id;
+
+/** Telephelyek a TANKS sorrendjében (a Tartály fül ezekre van szétválasztva). */
+export const SITES: string[] = [...new Set(TANKS.map((t) => t.site))];
+
+export const tanksOfSite = (site: string): Tank[] => TANKS.filter((t) => t.site === site);
+
+/** A tartály neve a telephely előtag nélkül (a telephely külön fülön látszik). */
+export function tankShortName(tank: Tank): string {
+  return tank.name.startsWith(tank.site) ? tank.name.slice(tank.site.length).trim() || tank.name : tank.name;
+}
 
 export function getTank(id: string | undefined): Tank {
   return TANKS.find((t) => t.id === id) ?? TANKS[0]!;
