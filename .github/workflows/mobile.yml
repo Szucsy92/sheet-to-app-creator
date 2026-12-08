@@ -1,6 +1,7 @@
 name: Sűrűség 15 °C build
 
-# Minden main-re érkező commit után (vagy kézzel) aláírt APK-t és IPA-t épít, és kiadást készít belőlük (az app innen frissít).
+# Minden main-re érkező commit után (vagy kézzel) aláírt APK-t épít, és kiadást készít belőle (az app innen frissít).
+# Az iOS IPA külön munkafolyamat (ios.yml), hogy az Android ne várjon a macOS futtatóra.
 on:
   push:
     branches: [main]
@@ -148,62 +149,8 @@ jobs:
           name: suruseg-android-apk
           path: suruseg-15c-alairt.apk
 
-  ios:
-    needs: web
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: web
-          path: dist/client
-      - name: Capacitor telepítése
-        run: |
-          rm -f package.json package-lock.json bun.lock bun.lockb
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
-      - run: npx cap add ios
-      - name: Állapotsor
-        run: |
-          python3 - <<'PY'
-          import plistlib
-          path = "ios/App/App/Info.plist"
-          with open(path, "rb") as f:
-              data = plistlib.load(f)
-          data["UIStatusBarStyle"] = "UIStatusBarStyleLightContent"
-          data["UIViewControllerBasedStatusBarAppearance"] = False
-          with open(path, "wb") as f:
-              plistlib.dump(data, f)
-          print("status bar style: light icons on dark background")
-          PY
-      - name: Ikon és nyitókép
-        run: npx capacitor-assets generate --ios --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
-      - run: npx cap sync ios
-      - name: iOS IPA
-        run: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
-            -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
-          || xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          mkdir -p Payload
-          APP=$(find build/Build/Products -name "App.app" -type d | head -n1)
-          test -n "$APP"
-          cp -R "$APP" Payload/
-          zip -qr suruseg-15c.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: suruseg-ios-ipa
-          path: suruseg-15c.ipa
-
   release:
-    needs: [stamp, android, ios]
-    if: ${{ always() && needs.android.result == 'success' }}
+    needs: [stamp, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -211,10 +158,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: suruseg-android-apk
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: suruseg-ios-ipa
       - name: Kiadás
         uses: softprops/action-gh-release@v2
         with:
@@ -222,8 +165,6 @@ jobs:
           tag_name: build-${{ needs.stamp.outputs.stamp }}-${{ needs.stamp.outputs.code }}
           name: Sűrűség 15 °C ${{ needs.stamp.outputs.stamp }}
           make_latest: true
-          body: ${{ needs.stamp.outputs.stamp }} (#${{ needs.stamp.outputs.code }}) · aláírt APK, az app magától frissít · iOS IPA (aláíratlan)
+          body: ${{ needs.stamp.outputs.stamp }} (#${{ needs.stamp.outputs.code }}) · aláírt APK, az app magától frissít (az iOS IPA külön készül, lásd ios.yml)
           fail_on_unmatched_files: false
-          files: |
-            suruseg-15c-alairt.apk
-            suruseg-15c.ipa
+          files: suruseg-15c-alairt.apk

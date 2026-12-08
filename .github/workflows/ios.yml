@@ -1,0 +1,138 @@
+name: Sűrűség 15 °C iOS build
+
+# Az iOS IPA az Androidtól függetlenül készül. Ha a macOS futtató 1 percen belül nem indul el
+# (sorban áll), a figyelő automatikusan megszakítja ezt a futást; az Android build ettől nem függ.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+env:
+  BG: "#0b0814"
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Szerkesztő-függőségek eltávolítása
+        run: |
+          node -e "const fs=require('fs');const p=require('./package.json');for(const k of ['dependencies','devDependencies'])for(const d of Object.keys(p[k]||{}))if(d.startsWith('@lovable.dev/'))delete p[k][d];fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
+          rm -f bun.lock bun.lockb package-lock.json
+      - run: npm install --no-audit --no-fund --legacy-peer-deps
+      - run: npm run build:native
+      - name: Kezdőoldal ellenőrzése
+        run: |
+          cd dist/client
+          if [ ! -f index.html ]; then
+            f=$(ls *.html 2>/dev/null | head -n1)
+            [ -n "$f" ] && cp "$f" index.html
+          fi
+          test -f index.html
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/client
+
+  watchdog:
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Várakozó iOS feladat megszakítása 1 perc után
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          STATUS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" --jq '.jobs[] | select(.name=="iOS IPA") | .status')
+          echo "iOS IPA állapota: ${STATUS:-ismeretlen}"
+          if [ "$STATUS" = "queued" ] || [ "$STATUS" = "waiting" ] || [ "$STATUS" = "pending" ]; then
+            echo "A macOS futtató nem indult el, az iOS futás megszakítva."
+            gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
+            sleep 30
+          fi
+
+  ios:
+    name: iOS IPA
+    needs: web
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: dist/client
+      - name: Capacitor telepítése
+        run: |
+          rm -f package.json package-lock.json bun.lock bun.lockb
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
+      - run: npx cap add ios
+      - name: Állapotsor
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          path = "ios/App/App/Info.plist"
+          with open(path, "rb") as f:
+              data = plistlib.load(f)
+          data["UIStatusBarStyle"] = "UIStatusBarStyleLightContent"
+          data["UIViewControllerBasedStatusBarAppearance"] = False
+          with open(path, "wb") as f:
+              plistlib.dump(data, f)
+          print("status bar style: light icons on dark background")
+          PY
+      - name: Ikon és nyitókép
+        run: npx capacitor-assets generate --ios --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
+      - run: npx cap sync ios
+      - name: iOS IPA
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+          || xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          APP=$(find build/Build/Products -name "App.app" -type d | head -n1)
+          test -n "$APP"
+          cp -R "$APP" Payload/
+          zip -qr suruseg-15c.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suruseg-ios-ipa
+          path: suruseg-15c.ipa
+
+  release:
+    needs: ios
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: suruseg-ios-ipa
+      - name: Kiadás
+        uses: softprops/action-gh-release@v2
+        with:
+          # Gördülő előzetes kiadás: a /releases/latest-et (az Android app frissítője) nem érinti.
+          tag_name: ios-latest
+          name: iOS IPA (legfrissebb)
+          prerelease: true
+          make_latest: false
+          body: Aláíratlan IPA (${{ github.sha }}). iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető.
+          files: suruseg-15c.ipa

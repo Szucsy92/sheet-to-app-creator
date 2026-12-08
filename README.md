@@ -35,11 +35,10 @@ A felső sávban a **Tartály** fülön megadható a folyadékszint cm-ben (a m�
 ## Android APK és iOS IPA készítése
 
 1. Töltsd fel a projektet a saját GitHub tárolódba.
-2. Minden `main`-re érkező commit után magától indul (kézzel: Actions → „Sűrűség 15 °C build” → Run workflow).
-3. A lefutás végén automatikusan létrejön egy kiadás a **Releases** oldalon:
-   - `suruseg-15c-alairt.apk` – aláírt, közvetlenül telepíthető Android telepítő
-   - `suruseg-15c.ipa` – aláíratlan IPA (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető)
-4. Ha a tároló nyilvános (Settings → General → Danger Zone → Change visibility → Make public), a Releases oldalról bárki letöltheti a telepítőt.
+2. Minden `main`-re érkező commit után két, egymástól független munkafolyamat indul (kézzel: Actions → Run workflow):
+   - **„Sűrűség 15 °C build”** (`mobile.yml`): aláírt Android APK és kiadás a **Releases** oldalon (`suruseg-15c-alairt.apk`). Nem vár az iOS-re.
+   - **„Sűrűség 15 °C iOS build”** (`ios.yml`): aláíratlan `suruseg-15c.ipa` a gördülő `ios-latest` előzetes kiadásban (iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető). Ha a macOS futtató 1 percen belül nem indul el (sorban áll), a figyelő automatikusan megszakítja ezt a futást, az Android build ettől független marad.
+3. Ha a tároló nyilvános (Settings → General → Danger Zone → Change visibility → Make public), a Releases oldalról bárki letöltheti a telepítőt.
 
 Az app teljesen offline működik: a MSZ 3259 táblázat az appba van építve, a mérések a készüléken tárolódnak. Különleges engedély csak a frissítés telepítéséhez kell (a rendszer egyszer rákérdez).
 
