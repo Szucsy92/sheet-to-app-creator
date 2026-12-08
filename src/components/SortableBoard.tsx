@@ -17,6 +17,7 @@ import {
 import { useSortable, SortableContext } from "@dnd-kit/sortable";
 import { createTrashRevealGate } from "@/lib/trash-reveal";
 import { createPlacementGate, placementZone } from "@/lib/drag-placement";
+import { PreviewContext } from "@/components/TabPanel";
 
 const ORDER_KEY = "suruseg-atszamito-rows-v2";
 const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
@@ -113,7 +114,7 @@ function Item({ id, narrow, row, column, span, children }: { id: string; narrow:
       {...listeners}
       tabIndex={-1}
       onContextMenu={(event) => event.preventDefault()}
-      style={{ zIndex: id === "product" || id === "history" || id === "tank" ? 40 : undefined, position: "relative", touchAction: "none", gridRow: row, gridColumn: `${column} / span ${span}` }}
+      style={{ position: "relative", touchAction: "none", gridRow: row, gridColumn: `${column} / span ${span}` }}
       className={
         (isCompact(id) ? "size-compact " : "size-card ") +
         (narrow ? "board-2col " : "") +
@@ -158,11 +159,13 @@ export function SortableBoard({
   order,
   onChange,
   onRemove,
+  onDragStart,
   blocks,
 }: {
   order: Rows;
   onChange: (r: Rows) => void;
   onRemove: (id: string) => void;
+  onDragStart?: () => void;
   blocks: Record<string, ReactNode>;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -286,6 +289,7 @@ export function SortableBoard({
 
   const onStart = (e: DragStartEvent) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
+    onDragStart?.();
     const ev = e.activatorEvent as MouseEvent & TouchEvent;
     const t = ev.touches?.[0] ?? ev;
     start.current = { x: t.clientX, y: t.clientY };
@@ -355,7 +359,7 @@ export function SortableBoard({
             }}
             className={"drag-lift drag-preview rounded-xl " + (activeId === "resVolume" || activeId === "resDensity" ? "glow-result " : activeId === "save" ? "glow-green " : "glow-violet ") + (overlayNarrow ? "board-2col " : "") + (isCompact(activeId) ? "size-compact" : "size-card")}
           >
-            {blocks[activeId]}
+            <PreviewContext.Provider value>{blocks[activeId]}</PreviewContext.Provider>
           </div>
         ) : null}
       </DragOverlay>

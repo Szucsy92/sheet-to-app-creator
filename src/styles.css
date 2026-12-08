@@ -337,11 +337,12 @@ body::before {
   animation: glow-pulse 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-.board-item:has([data-panel]) { z-index: 45 !important; }
 .board-item { align-self: start; }
-.board-panel { width: min(310px, calc(100vw - 32px)); overflow-y: auto; overscroll-behavior: contain; }
-.board-2col .board-panel { width: 100%; min-width: 0; }
-.board-2col .history-values { grid-template-columns: minmax(0, 1fr) auto; }
+/* Lenyíló fül ablaka (a body-ban, fixed): saját görgetés, a háttér nem mozdul alatta. */
+.tab-panel { -webkit-overflow-scrolling: touch; scrollbar-width: thin; touch-action: pan-y; }
+.tab-panel input[type="number"]::-webkit-inner-spin-button,
+.tab-panel input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.tab-panel input[type="number"] { -moz-appearance: textfield; }
 .board-card > span { min-width: 0; }
 .board-value input { min-width: 0; }
 .board-value input[type="number"]::-webkit-inner-spin-button,

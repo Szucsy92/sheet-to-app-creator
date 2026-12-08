@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Position all calculator popups through usePanelPlacement using measured dimensions and safe visual-viewport bounds; constrain tall content with scrolling so moved tabs and the keyboard cannot push panels offscreen.
+- Every tab popup is a `TabPanel` (src/components/TabPanel.tsx): the trigger stays on the board, the panel is portaled to body as `fixed`, board-wide, placed by `placePanel` inside the safe visual viewport (lower-half tabs open upward, upper-half downward, flip only if the other side fits, otherwise cap height and scroll). Only one tab is open at a time; tabs close on drag start, and the DragOverlay copy renders inside `PreviewContext` so it never opens a panel or steals refs. Panel events stop propagation so they never start a block drag.
 
 - Keep each calculator field and control as its own SortableBoard block with no forced column spans; this allows independent placement in either column. Migrate legacy saved block IDs when the block list changes.
 - Use compatible row-based live drag placement; DragOverlay follows the destination width and preserves the pointer anchor, while translation-only layout animations avoid stretching content. Focus only scales fields (no column spans).
