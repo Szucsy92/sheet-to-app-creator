@@ -28,6 +28,10 @@ npm run dev
 - React
 - Tailwind CSS
 
+## Tartálymérés
+
+A felső sávban a **Tartály** fülön megadható a folyadékszint cm-ben (a mérőcső felső síkjától mérve, tizedessel is). Az app a 01304-es tartály űrtartalom-táblázatából (56–217 cm) kiszámolja a térfogatot, és a megadott sűrűséggel és hőfokkal 15 °C-ra is átszámolja. Az *Átvétel a mért térfogatba* gomb a főképernyő térfogat mezőjébe írja az értéket. Más tartályhoz a `src/lib/tank.ts` táblázatát kell cserélni.
+
 ## Android APK és iOS IPA készítése
 
 1. Töltsd fel a projektet a saját GitHub tárolódba.

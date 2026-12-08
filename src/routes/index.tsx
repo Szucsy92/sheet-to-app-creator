@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
+import { TANK_ID, TANK_MAX_CM, TANK_MIN_CM, tankVolume } from "@/lib/tank";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -221,8 +222,10 @@ type HistoryItem = {
 function Index() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [tankOpen, setTankOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<HTMLDivElement>(null);
+  const tankRef = useRef<HTMLDivElement>(null);
 
 
   // bárhol máshol érintve azonnal csukódjanak be a lenyitható fülek
@@ -231,6 +234,7 @@ function Index() {
       const t = e.target as Node;
       if (pickerRef.current && !pickerRef.current.contains(t)) setPickerOpen(false);
       if (historyRef.current && !historyRef.current.contains(t)) setHistoryOpen(false);
+      if (tankRef.current && !tankRef.current.contains(t)) setTankOpen(false);
     };
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
@@ -238,6 +242,9 @@ function Index() {
   const { order, hidden, saveOrder, hide, resetOrder } = useBlockOrder();
   const [pickerUp, setPickerUp] = useState(false);
   const [historyUp, setHistoryUp] = useState(false);
+  const [tankUp, setTankUp] = useState(false);
+  // a tartálypanel a teljes tábla szélességét használja, a bal szélhez igazítva
+  const [tankBox, setTankBox] = useState<{ left: number; width: number } | null>(null);
   const opensUp = (el: HTMLElement | null, need: number) => {
     if (!el) return false;
     const r = el.getBoundingClientRect();
@@ -249,6 +256,7 @@ function Index() {
   const [density, setDensity] = useState("0.817");
   const [volume, setVolume] = useState("355");
   const [temp, setTemp] = useState("24");
+  const [tankCm, setTankCm] = useState("");
 
   // utolsó mért értékek visszatöltése
   useEffect(() => {
@@ -260,11 +268,13 @@ function Index() {
         density?: string;
         volume?: string;
         temp?: string;
+        tankCm?: string;
       };
       if (s.product) setProduct(s.product);
       if (s.density) setDensity(s.density);
       if (s.volume) setVolume(s.volume);
       if (s.temp) setTemp(s.temp);
+      if (s.tankCm) setTankCm(s.tankCm);
     } catch {
       /* ignore */
     }
@@ -272,11 +282,11 @@ function Index() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ product, density, volume, temp }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ product, density, volume, temp, tankCm }));
     } catch {
       /* ignore */
     }
-  }, [product, density, volume, temp]);
+  }, [product, density, volume, temp, tankCm]);
 
   // előzmények betöltése
   useEffect(() => {
@@ -309,6 +319,19 @@ function Index() {
     return calculate(d, v, t);
   }, [density, volume, temp]);
 
+  // tartály: szint (cm, a mérőcső tetejétől) -> térfogat a táblázatból -> 15 °C-ra átszámítva
+  const tank = useMemo(() => {
+    if (tankCm.trim() === "") return null;
+    return tankVolume(Number.parseFloat(tankCm.replace(",", ".")));
+  }, [tankCm]);
+  const tankCorrected = useMemo(() => {
+    if (!tank || !tank.ok) return null;
+    const d = Number.parseFloat(density);
+    const t = Number.parseFloat(temp);
+    if (![d, t].every((n) => Number.isFinite(n))) return null;
+    return calculate(d, tank.volume, t);
+  }, [tank, density, temp]);
+
   const blocks: Record<string, ReactNode> = {
     product: (
         <div ref={pickerRef} className="relative">
@@ -318,6 +341,7 @@ function Index() {
               setPickerUp(opensUp(pickerRef.current, 240));
               setPickerOpen((o) => !o);
               setHistoryOpen(false);
+              setTankOpen(false);
             }}
             className="h-auto min-w-0 flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
           >
@@ -368,6 +392,7 @@ function Index() {
               setHistoryUp(opensUp(historyRef.current, 320));
               setHistoryOpen((o) => !o);
               setPickerOpen(false);
+              setTankOpen(false);
             }}
             className="h-auto min-w-0 flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
           >
@@ -437,6 +462,105 @@ function Index() {
                   Összes törlése
                 </Button>
               )}
+            </div>
+          )}
+        </div>
+    ),
+    tank: (
+        <div ref={tankRef} className="relative">
+          <Button variant="ghost"
+            type="button"
+            onClick={() => {
+              const el = tankRef.current;
+              const board = el?.closest(".board-layout")?.getBoundingClientRect();
+              const me = el?.getBoundingClientRect();
+              if (board && me) setTankBox({ left: board.left - me.left, width: board.width });
+              setTankUp(opensUp(el, 340));
+              setTankOpen((o) => !o);
+              setPickerOpen(false);
+              setHistoryOpen(false);
+            }}
+            className="h-auto min-w-0 flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
+          >
+            <span className="truncate">
+              <span className="font-semibold text-foreground">Tartály</span>
+            </span>
+            <span
+              className={"transition-transform duration-200 " + (tankOpen !== tankUp ? "rotate-180" : "")}
+            >
+              ▾
+            </span>
+          </Button>
+          {tankOpen && (
+            <div
+              data-panel
+              style={tankBox ? { left: tankBox.left, width: tankBox.width } : undefined}
+              className={"board-panel absolute z-50 animate-in fade-in-0 zoom-in-95 " + (tankUp ? "bottom-full mb-2 origin-bottom slide-in-from-bottom-1" : "top-full mt-2 origin-top slide-in-from-top-1") + " rounded-xl border glass-strong px-3 py-2.5 shadow-xl duration-150"}
+            >
+              <p className="text-[11px] text-muted-foreground">
+                Tartály száma: <span className="font-semibold text-foreground">{TANK_ID}</span>
+              </p>
+              <label className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary px-2.5 py-2">
+                <span className="text-[12px] leading-tight text-muted-foreground">
+                  szint a mérőcső tetejétől
+                </span>
+                <span className="flex items-baseline gap-1">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min={TANK_MIN_CM}
+                    max={TANK_MAX_CM}
+                    value={tankCm}
+                    onChange={(e) => setTankCm(e.target.value)}
+                    className="w-20 bg-transparent text-right text-[22px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
+                    placeholder="0"
+                  />
+                  <span className="shrink-0 text-xs text-muted-foreground">cm</span>
+                </span>
+              </label>
+
+              {tank && !tank.ok && (
+                <p className="mt-2 text-[11px] text-destructive">{tank.message}</p>
+              )}
+              {tank && tank.ok && (
+                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 border-t border-border pt-2 text-[11px]">
+                  <span className="text-muted-foreground">Táblázat szerinti térfogat</span>
+                  <span className="text-[13px] font-semibold text-foreground">{tank.volume} dm³</span>
+                  <span className="text-muted-foreground">
+                    15 °C-ra átszámítva
+                    <span className="block text-[10px] opacity-70">
+                      {density} kg/dm³ · {temp} °C
+                    </span>
+                  </span>
+                  <span className="text-[13px] font-semibold text-primary">
+                    {tankCorrected && tankCorrected.ok ? `${tankCorrected.volume} dm³` : "—"}
+                  </span>
+                </div>
+              )}
+              {tank && tank.ok && tankCorrected && !tankCorrected.ok && (
+                <p className="mt-1 text-[11px] text-destructive">
+                  A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
+                </p>
+              )}
+
+              <Button variant="ghost"
+                type="button"
+                disabled={!tank || !tank.ok}
+                onClick={() => {
+                  if (tank && tank.ok) {
+                    setVolume(String(tank.volume));
+                    setTankOpen(false);
+                  }
+                }}
+                className="mt-2 w-full rounded-lg border border-border py-1.5 text-[12px] font-semibold text-foreground hover:bg-background disabled:opacity-40"
+              >
+                Átvétel a mért térfogatba
+              </Button>
+              <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+                Érvényes: {TANK_MIN_CM}–{TANK_MAX_CM} cm, tizedes cm is megadható (a táblázat közbülső
+                értékeit lineárisan számoljuk). Bizonytalanság: ±1 %.
+              </p>
             </div>
           )}
         </div>

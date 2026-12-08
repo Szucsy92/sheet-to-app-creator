@@ -21,9 +21,10 @@ import { createPlacementGate, placementZone } from "@/lib/drag-placement";
 const ORDER_KEY = "suruseg-atszamito-rows-v2";
 const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
 const HIDDEN_KEY = "suruseg-atszamito-hidden";
-export const DEFAULT_ORDER = ["resVolume", "resDensity", "density", "volume", "temp", "product", "history", "save", "install"];
-const DEFAULT_ROWS = DEFAULT_ORDER.map((k) => [k]);
-const COMPACT = ["product", "history", "save", "install"];
+export const DEFAULT_ORDER = ["product", "history", "tank", "resVolume", "resDensity", "density", "volume", "temp", "save", "install"];
+// felsősáv: terméklista, előzmények és tartálymérés egy sorban, alatta a többi blokk egyenként
+const DEFAULT_ROWS: string[][] = [["product", "history", "tank"], ...DEFAULT_ORDER.filter((k) => !["product", "history", "tank"].includes(k)).map((k) => [k])];
+const COMPACT = ["product", "history", "tank", "save", "install"];
 const TRASH_ID = "__trash__";
 const DRAG_MOTION = { duration: 380, easing: "cubic-bezier(0.32, 0, 0.2, 1)" };
 
@@ -42,6 +43,13 @@ export function normalizeRows(raw: unknown): Rows {
       row.forEach((k) => seen.add(k));
       if (row.length) rows.push(row);
     }
+  }
+  // az új „tank” blokk a felsősávba kerül: a termék/előzmény sorába, ha ott van hely, különben egy új sor tetejére
+  if (!seen.has("tank")) {
+    const bar = rows.find((r) => (r.includes("history") || r.includes("product")) && r.length < maxPerRow("tank") && r.every(isCompact));
+    if (bar) bar.push("tank");
+    else rows.unshift(["tank"]);
+    seen.add("tank");
   }
   for (const k of DEFAULT_ORDER) if (!seen.has(k)) rows.push([k]);
   return rows;
@@ -105,7 +113,7 @@ function Item({ id, narrow, row, column, span, children }: { id: string; narrow:
       {...listeners}
       tabIndex={-1}
       onContextMenu={(event) => event.preventDefault()}
-      style={{ zIndex: id === "product" || id === "history" ? 40 : undefined, position: "relative", touchAction: "none", gridRow: row, gridColumn: `${column} / span ${span}` }}
+      style={{ zIndex: id === "product" || id === "history" || id === "tank" ? 40 : undefined, position: "relative", touchAction: "none", gridRow: row, gridColumn: `${column} / span ${span}` }}
       className={
         (isCompact(id) ? "size-compact " : "size-card ") +
         (narrow ? "board-2col " : "") +
