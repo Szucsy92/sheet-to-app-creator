@@ -405,10 +405,7 @@ function Index() {
               onClick={() => setTankListOpen((o) => !o)}
               className="h-8 flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-secondary px-2.5 text-[13px] text-foreground"
             >
-              <span className="min-w-0 truncate">
-                <span className="font-semibold">{tankShortName(activeTank)}</span>
-                <span className="text-muted-foreground"> · {activeTank.number}{activeProductName && ` · ${activeProductName}`}</span>
-              </span>
+              <span className="min-w-0 truncate font-semibold">{tankShortName(activeTank)}</span>
               <span aria-hidden className={"shrink-0 transition-transform duration-200 " + (tankListOpen ? "rotate-180" : "")}>▾</span>
             </Button>
           ) : (
@@ -435,7 +432,7 @@ function Index() {
                       : "border-border bg-secondary text-foreground hover:border-primary/50")
                   }
                 >
-                  <span className="truncate">{tankShortName(t)} · {t.number}</span>
+                  <span className="truncate">{tankShortName(t)}</span>
                 </Button>
               ))}
             </div>

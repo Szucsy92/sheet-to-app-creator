@@ -125,9 +125,9 @@ const VARPALOTA_25_B = descending(388,
 
 export const TANKS: Tank[] = [
   makeTank("heteny-rhd10", "Hetény", "Hetény RHD10", "01304", HETENY_RHD10_01304), // PETROL Kft., 5/2026
-  makeTank("varpalota-25-go", "Várpalota", "Várpalota 25 GO", "2/go", VARPALOTA_25_GO, "gazolaj"),
-  makeTank("varpalota-50-go", "Várpalota", "Várpalota 50 GO", "3/0251509", VARPALOTA_50_GO, "gazolaj"),
-  makeTank("varpalota-25-b", "Várpalota", "Várpalota 25 B", "1", VARPALOTA_25_B, "benzin"),
+  makeTank("varpalota-25-go", "Várpalota", "25m³Gázolaj", "2/go", VARPALOTA_25_GO, "gazolaj"),
+  makeTank("varpalota-50-go", "Várpalota", "50m³Gázolaj", "3/0251509", VARPALOTA_50_GO, "gazolaj"),
+  makeTank("varpalota-25-b", "Várpalota", "25m³Benzin", "1", VARPALOTA_25_B, "benzin"),
 ];
 
 export const DEFAULT_TANK_ID = TANKS[0]!.id;
