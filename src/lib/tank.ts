@@ -123,11 +123,23 @@ const VARPALOTA_25_B = descending(388,
   "24770",
 );
 
+// FLF BG – HT 53-84 tartálygépjármű (felépítményszám 329530, 10 m³), PETROL Kft. kalibrálás 2015.04.22., érvényes 2030.04.22-ig
+const FLF_BG_HT5384 = descending(141,
+  "132 168 205 252 300 353 406 465 526 590 655 719 784 848 914 986 1057 1131 1208 1285 " +
+  "1362 1438 1515 1592 1669 1746 1823 1900 1980 2060 2140 2220 2300 2380 2460 2543 2629 2716 2802 2888 " +
+  "2974 3061 3149 3237 3325 3412 3500 3579 3659 3738 3817 3897 3976 4059 4144 4229 4314 4398 4483 4567 " +
+  "4650 4733 4817 4900 4983 5063 5143 5222 5302 5381 5460 5542 5625 5708 5792 5875 5958 6042 6127 6212 " +
+  "6297 6381 6466 6550 6633 6717 6800 6883 6967 7049 7131 7213 7295 7377 7459 7542 7625 7708 7792 7875 " +
+  "7958 8042 8125 8208 8292 8372 8452 8530 8604 8678 8752 8826 8900 8971 9043 9114 9186 9257 9328 9397 " +
+  "9466 9534",
+);
+
 export const TANKS: Tank[] = [
   makeTank("heteny-rhd10", "Hetény", "Hetény RHD10", "01304", HETENY_RHD10_01304), // PETROL Kft., 5/2026
   makeTank("varpalota-25-go", "Várpalota", "25m³Gázolaj", "2/go", VARPALOTA_25_GO, "gazolaj"),
   makeTank("varpalota-50-go", "Várpalota", "50m³Gázolaj", "3/0251509", VARPALOTA_50_GO, "gazolaj"),
   makeTank("varpalota-25-b", "Várpalota", "25m³Benzin", "1", VARPALOTA_25_B, "benzin"),
+  makeTank("flf-bg-ht5384", "FLF BG", "HT 53-84 10m³", "329530", FLF_BG_HT5384),
 ];
 
 export const DEFAULT_TANK_ID = TANKS[0]!.id;
