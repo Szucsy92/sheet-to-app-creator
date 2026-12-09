@@ -134,7 +134,69 @@ type HistoryItem = {
   cVolume: number;
 };
 
-type Tab = "product" | "history" | "tank";
+type Tab = "product" | "history";
+
+const TANK_HISTORY_KEY = "suruseg-atszamito-tank-history";
+
+type TankHistoryItem = {
+  id: string;
+  at: string;
+  tankId: string;
+  cm: string;
+  density: string;
+  temp: string;
+  volume: number; // táblázat szerinti térfogat (dm³)
+  cDensity: number;
+  cVolume: number;
+};
+
+const fmtDate = (at: string) =>
+  new Date(at).toLocaleString("hu-HU", { year: "2-digit", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Kompakt beviteli mező a tartály képernyőn. */
+function MiniField({
+  label,
+  value,
+  onChange,
+  suffix,
+  step,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  suffix: string;
+  step: string;
+  hint?: string;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col rounded-xl border glass neon-violet-focus px-2.5 py-1.5">
+      <span className="truncate text-[11px] leading-tight text-muted-foreground">{label}</span>
+      <span className="flex items-baseline justify-end gap-1">
+        <input
+          type="number"
+          inputMode="decimal"
+          step={step}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full min-w-0 bg-transparent text-right text-[22px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
+          placeholder="0"
+        />
+        <span className="shrink-0 text-[11px] text-muted-foreground">{suffix}</span>
+      </span>
+      {hint && <span className="truncate text-right text-[10px] text-muted-foreground">{hint}</span>}
+    </label>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className={"min-w-0 rounded-xl border px-2 py-1.5 " + (accent ? "glass neon-orange" : "glass")}>
+      <span className="block truncate text-[10px] leading-tight text-muted-foreground">{label}</span>
+      <span className={"block truncate text-[16px] font-bold " + (accent ? "text-primary neon-text" : "text-foreground")}>{value}</span>
+    </div>
+  );
+}
 
 function Index() {
   // egyszerre csak egy fül lehet nyitva
@@ -154,11 +216,60 @@ function Index() {
   const [tankId, setTankId] = useState(DEFAULT_TANK_ID);
   const [siteTank, setSiteTank] = useState<Record<string, string>>({});
   const [tankListOpen, setTankListOpen] = useState(false);
+  const [tankScreen, setTankScreen] = useState(false);
+  const [tankHistory, setTankHistory] = useState<TankHistoryItem[]>([]);
   const stored = useRef(false);
-  // a tartálylista a fül bezárásakor összecsukódik
+
+  // teljes képernyős tartály nézet; a telefon „vissza” gombja is bezárja
+  const openTankScreen = () => {
+    setOpenTab(null);
+    setTankListOpen(false);
+    setTankScreen(true);
+    try {
+      window.history.pushState({ ...(window.history.state as object | null), tankScreen: true }, "");
+    } catch {
+      /* ignore */
+    }
+  };
+  const closeTankScreen = () => {
+    if ((window.history.state as { tankScreen?: boolean } | null)?.tankScreen) window.history.back();
+    else setTankScreen(false);
+  };
   useEffect(() => {
-    if (openTab !== "tank") setTankListOpen(false);
-  }, [openTab]);
+    if (!tankScreen) return;
+    const onPop = () => setTankScreen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeTankScreen();
+    };
+    window.addEventListener("popstate", onPop);
+    document.addEventListener("keydown", onKey);
+    // a háttér ne görgessen a teljes képernyős nézet alatt
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [tankScreen]);
+
+  // tartályonkénti előzmények
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(TANK_HISTORY_KEY);
+      if (raw) setTankHistory(JSON.parse(raw) as TankHistoryItem[]);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const persistTankHistory = (items: TankHistoryItem[]) => {
+    setTankHistory(items);
+    try {
+      localStorage.setItem(TANK_HISTORY_KEY, JSON.stringify(items));
+    } catch {
+      /* ignore */
+    }
+  };
 
   // utolsó mért értékek visszatöltése
   useEffect(() => {
@@ -280,6 +391,227 @@ function Index() {
     return calculate(d, tank.volume, t);
   }, [tank, density, temp]);
 
+  const tankItems = tankHistory.filter((h) => h.tankId === activeTank.id);
+  const canSaveTank = !!(tank && tank.ok && tankCorrected && tankCorrected.ok);
+  const saveTankMeasurement = () => {
+    if (!tank || !tank.ok || !tankCorrected || !tankCorrected.ok) return;
+    persistTankHistory([
+      {
+        id: `${Date.now()}`,
+        at: new Date().toISOString(),
+        tankId: activeTank.id,
+        cm: tankCm,
+        density,
+        temp,
+        volume: tank.volume,
+        cDensity: tankCorrected.density,
+        cVolume: tankCorrected.volume,
+      },
+      ...tankHistory,
+    ]);
+  };
+
+  const tankView = tankScreen ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tartály"
+      className="app-shell fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-background/90 backdrop-blur-xl animate-in fade-in-0 duration-150"
+    >
+      <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
+        <header className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={closeTankScreen}
+            aria-label="Vissza"
+            className="h-9 w-9 shrink-0 rounded-lg border glass p-0 text-[18px] text-foreground"
+          >
+            ←
+          </Button>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[17px] font-bold leading-tight text-foreground">{activeTank.name}</h2>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {activeTank.site} · tartály száma: {activeTank.number}
+              {activeProductName && ` · ${activeProductName}`}
+            </p>
+          </div>
+        </header>
+
+        {/* telephely fülek */}
+        {SITES.length > 1 && (
+          <div role="tablist" className="flex gap-1">
+            {SITES.map((site) => (
+              <Button
+                variant="ghost"
+                key={site}
+                type="button"
+                role="tab"
+                aria-selected={site === activeTank.site}
+                onClick={() => selectSite(site)}
+                className={
+                  "h-8 min-w-0 flex-1 rounded-lg border px-2 text-[13px] font-semibold " +
+                  (site === activeTank.site
+                    ? "border-primary bg-primary text-primary-foreground hover:bg-primary"
+                    : "glass text-foreground hover:border-primary/50")
+                }
+              >
+                <span className="truncate">{site}</span>
+              </Button>
+            ))}
+          </div>
+        )}
+        {/* a telephely tartályai (több tartálynál lenyíló lista, csak a nevekkel) */}
+        {siteTanks.length > 1 && (
+          <div>
+            <Button
+              variant="ghost"
+              type="button"
+              aria-expanded={tankListOpen}
+              onClick={() => setTankListOpen((o) => !o)}
+              className="h-9 flex w-full items-center justify-between gap-1 rounded-lg border glass px-2.5 text-[13px] text-foreground"
+            >
+              <span className="min-w-0 truncate font-semibold">{tankShortName(activeTank)}</span>
+              <span aria-hidden className={"shrink-0 transition-transform duration-200 " + (tankListOpen ? "rotate-180" : "")}>▾</span>
+            </Button>
+            {tankListOpen && (
+              <div className="mt-1 grid gap-1 rounded-lg border glass-strong p-1">
+                {siteTanks.map((t) => (
+                  <Button
+                    variant="ghost"
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      selectTank(t);
+                      setTankListOpen(false);
+                    }}
+                    className={
+                      "h-8 w-full rounded-md border px-2.5 text-[13px] " +
+                      (t.id === activeTank.id
+                        ? "border-primary bg-primary text-primary-foreground hover:bg-primary"
+                        : "border-border bg-secondary text-foreground hover:border-primary/50")
+                    }
+                  >
+                    <span className="truncate">{tankShortName(t)}</span>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* bevitel: a sűrűség és a hőfok közös a fő számolóval */}
+        <MiniField
+          label="Szint a mérőcső tetejétől"
+          value={tankCm}
+          onChange={setTankCm}
+          suffix="cm"
+          step="0.1"
+          hint={`${activeTank.minCm}–${activeTank.maxCm} cm · tizedes is adható`}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <MiniField label="Mért sűrűség (fajsúly)" value={density} onChange={setDensity} suffix="kg/dm³" step="0.001" />
+          <MiniField
+            label="Mérési hőfok"
+            value={temp}
+            onChange={setTemp}
+            suffix="°C"
+            step="0.1"
+            {...(Number.isFinite(Number.parseFloat(temp)) ? { hint: `${signed(Number.parseFloat(temp) - 15, 1)} °C a 15 °C-hoz` } : {})}
+          />
+        </div>
+
+        {/* eredmény */}
+        <div className="grid grid-cols-3 gap-1.5">
+          <Stat label="Táblázat szerint" value={tank && tank.ok ? `${tank.volume} dm³` : "—"} />
+          <Stat label="15 °C sűrűség" value={tankCorrected && tankCorrected.ok ? tankCorrected.density.toFixed(3) : "—"} accent />
+          <Stat label="15 °C térfogat" value={tankCorrected && tankCorrected.ok ? `${tankCorrected.volume} dm³` : "—"} accent />
+        </div>
+        {tank && !tank.ok && <p className="text-[11px] text-destructive">{tank.message}</p>}
+        {tankCorrected && !tankCorrected.ok && (
+          <p className="text-[11px] text-destructive">A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.</p>
+        )}
+
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={!canSaveTank}
+            onClick={saveTankMeasurement}
+            className="h-10 rounded-xl border glass neon-green text-[13px] font-semibold text-foreground disabled:opacity-40"
+          >
+            Mérés mentése
+          </Button>
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={!tank || !tank.ok}
+            title="A táblázat szerinti térfogat a fő számoló mért térfogatába"
+            onClick={() => {
+              if (tank && tank.ok) {
+                setVolume(String(tank.volume));
+                closeTankScreen();
+              }
+            }}
+            className="h-10 rounded-xl border glass px-3 text-[12px] text-muted-foreground disabled:opacity-40"
+          >
+            Átvétel ↩
+          </Button>
+        </div>
+        <p className="-mt-1 text-center text-[10px] text-muted-foreground">bizonytalanság: ±1 %</p>
+
+        {/* előzmények: csak ennek a tartálynak a mentései */}
+        <section className="rounded-xl border glass p-2">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-[12px] font-semibold text-foreground">
+              Előzmények – {tankShortName(activeTank)} ({tankItems.length})
+            </span>
+            {tankItems.length > 0 && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => persistTankHistory(tankHistory.filter((h) => h.tankId !== activeTank.id))}
+                className="h-7 shrink-0 rounded-md border border-border px-2 text-[11px] text-muted-foreground hover:text-destructive"
+              >
+                Összes törlése
+              </Button>
+            )}
+          </div>
+          {tankItems.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground">Ennél a tartálynál még nincs mentett mérés.</p>
+          ) : (
+            <ul className="space-y-1">
+              {tankItems.map((h) => (
+                <li key={h.id} className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-2 py-1">
+                  <div className="min-w-0 flex-1 text-[11px] leading-snug">
+                    <p className="truncate text-muted-foreground">
+                      {fmtDate(h.at)} · <span className="font-semibold text-foreground">{h.cm} cm</span>
+                    </p>
+                    <p className="truncate text-foreground">
+                      {h.density} kg/dm³ · {h.temp} °C · {h.volume} dm³
+                    </p>
+                    <p className="truncate text-[12px] font-semibold text-primary">
+                      15 °C: {h.cDensity.toFixed(3)} kg/dm³ · {h.cVolume} dm³
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    aria-label="Törlés"
+                    onClick={() => persistTankHistory(tankHistory.filter((x) => x.id !== h.id))}
+                    className="h-7 w-7 shrink-0 rounded-md border border-border p-0 text-[12px] text-destructive hover:bg-background"
+                  >
+                    ✕
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  ) : null;
+
   const blocks: Record<string, ReactNode> = {
     product: (
       <TabPanel {...tabProps("product")} title="Termék" label={<span className="font-semibold text-foreground">{active.name}</span>}>
@@ -371,133 +703,17 @@ function Index() {
       </TabPanel>
     ),
     tank: (
-      <TabPanel {...tabProps("tank")} title="Tartály" label={<span className="font-semibold text-foreground">{activeTank.name}</span>}>
-        {/* telephely fülek: Hetény, Várpalota, ... */}
-        {SITES.length > 1 && (
-          <div role="tablist" className="flex gap-1">
-            {SITES.map((site) => (
-              <Button
-                variant="ghost"
-                key={site}
-                type="button"
-                role="tab"
-                aria-selected={site === activeTank.site}
-                onClick={() => selectSite(site)}
-                className={
-                  "h-8 min-w-0 flex-1 rounded-lg border px-2 text-[13px] font-semibold " +
-                  (site === activeTank.site
-                    ? "border-primary bg-primary text-primary-foreground hover:bg-primary"
-                    : "border-border bg-secondary text-foreground hover:border-primary/50")
-                }
-              >
-                <span className="truncate">{site}</span>
-              </Button>
-            ))}
-          </div>
-        )}
-        {/* a telephely tartályai lenyíló listában (egy tartálynál csak a neve látszik) */}
-        <div className="mt-1">
-          {siteTanks.length > 1 ? (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-expanded={tankListOpen}
-              onClick={() => setTankListOpen((o) => !o)}
-              className="h-8 flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-secondary px-2.5 text-[13px] text-foreground"
-            >
-              <span className="min-w-0 truncate font-semibold">{tankShortName(activeTank)}</span>
-              <span aria-hidden className={"shrink-0 transition-transform duration-200 " + (tankListOpen ? "rotate-180" : "")}>▾</span>
-            </Button>
-          ) : (
-            <p className="truncate px-1 text-[12px] text-muted-foreground">
-              <span className="font-semibold text-foreground">{activeTank.name}</span> · tartály száma: {activeTank.number}
-              {activeProductName && ` · ${activeProductName}`}
-            </p>
-          )}
-          {tankListOpen && siteTanks.length > 1 && (
-            <div className="mt-1 grid gap-1 rounded-lg border border-border p-1">
-              {siteTanks.map((t) => (
-                <Button
-                  variant="ghost"
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    selectTank(t);
-                    setTankListOpen(false);
-                  }}
-                  className={
-                    "h-8 w-full rounded-md border px-2.5 text-[13px] " +
-                    (t.id === activeTank.id
-                      ? "border-primary bg-primary text-primary-foreground hover:bg-primary"
-                      : "border-border bg-secondary text-foreground hover:border-primary/50")
-                  }
-                >
-                  <span className="truncate">{tankShortName(t)}</span>
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
-        <label className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary px-2.5 py-1">
-          <span className="min-w-0 text-[12px] leading-tight text-muted-foreground">
-            Szint a mérőcső tetejétől
-            <span className="block text-[10px] opacity-80">
-              {activeTank.minCm}–{activeTank.maxCm} cm · tizedes is adható
-            </span>
-          </span>
-          <span className="flex shrink-0 items-baseline gap-1">
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min={activeTank.minCm}
-              max={activeTank.maxCm}
-              value={tankCm}
-              onChange={(e) => setTankCm(e.target.value)}
-              className="w-20 bg-transparent text-right text-[20px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
-              placeholder="0"
-            />
-            <span className="text-xs text-muted-foreground">cm</span>
-          </span>
-        </label>
-
-        {tank && !tank.ok && <p className="mt-1 text-[11px] text-destructive">{tank.message}</p>}
-        {tank && tank.ok && (
-          <div className="mt-1 grid grid-cols-2 gap-1 text-[11px]">
-            <div className="min-w-0 rounded-lg border border-border px-2 py-1">
-              <span className="block truncate text-muted-foreground">Táblázat szerint</span>
-              <span className="text-[14px] font-semibold text-foreground">{tank.volume} dm³</span>
-            </div>
-            <div className="min-w-0 rounded-lg border border-border px-2 py-1">
-              <span className="block truncate text-muted-foreground" title={`${density} kg/dm³ · ${temp} °C`}>
-                15 °C-on ({temp} °C-ról)
-              </span>
-              <span className="text-[14px] font-semibold text-primary">
-                {tankCorrected && tankCorrected.ok ? `${tankCorrected.volume} dm³` : "—"}
-              </span>
-            </div>
-          </div>
-        )}
-        {tank && tank.ok && tankCorrected && !tankCorrected.ok && (
-          <p className="mt-1 text-[11px] text-destructive">A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.</p>
-        )}
-
+      <div>
         <Button
           variant="ghost"
           type="button"
-          disabled={!tank || !tank.ok}
-          onClick={() => {
-            if (tank && tank.ok) {
-              setVolume(String(tank.volume));
-              setOpenTab(null);
-            }
-          }}
-          className="mt-1 h-8 w-full rounded-lg border border-border text-[12px] font-semibold text-foreground hover:bg-background disabled:opacity-40"
+          onClick={openTankScreen}
+          className="h-auto min-w-0 flex w-full cursor-pointer items-center justify-between gap-1 rounded-xl border glass px-3 py-2 text-[12px] text-muted-foreground shadow-sm"
         >
-          Átvétel a mért térfogatba
+          <span className="min-w-0 truncate font-semibold text-foreground">{activeTank.name}</span>
+          <span aria-hidden className="shrink-0">⤢</span>
         </Button>
-        <p className="mt-0.5 text-center text-[10px] text-muted-foreground">bizonytalanság: ±1 %</p>
-      </TabPanel>
+      </div>
     ),
     density: (
           <Field
@@ -608,6 +824,7 @@ function Index() {
         )}
 
       </div>
+      {tankView}
     </main>
   );
 }
