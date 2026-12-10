@@ -1,5 +1,12 @@
-// MSZ 3259 szerinti táblázat: kőolajtermékek sűrűségének átszámítása
-// [-tól, -ig, sűrűséghelyesbítés 1 °C-onként (k)]
+// ============================================================================
+// density.ts – Sűrűség és térfogat átszámítása 15 °C-ra (MSZ 3259)
+// ----------------------------------------------------------------------------
+// Képletek: ρ15 = ρ + k · (t − 15),  V15 = ρ · V / ρ15
+// ahol k a mért sűrűséghez tartozó helyesbítés 1 °C-onként (táblázatból).
+// Részek: CORRECTION_TABLE (MSZ 3259 táblázat) · kerekítés · calculate.
+// ============================================================================
+
+// --- MSZ 3259 táblázat: [-tól, -ig, sűrűséghelyesbítés 1 °C-onként (k)] -----
 export const CORRECTION_TABLE: [number, number, number][] = [
   [0.69, 0.6999, 0.00091],
   [0.7, 0.7099, 0.000897],
@@ -34,6 +41,7 @@ export const CORRECTION_TABLE: [number, number, number][] = [
   [0.99, 1, 0.000515],
 ];
 
+// --- Érvényes tartomány és kerekítés ------------------------------------------
 const MIN = CORRECTION_TABLE[0]![0];
 const MAX = CORRECTION_TABLE[CORRECTION_TABLE.length - 1]![1];
 
@@ -42,6 +50,7 @@ function round(value: number, digits: number) {
   return Math.round((value + Number.EPSILON) * f) / f;
 }
 
+// --- Számítás ------------------------------------------------------------------
 export type Result =
   | { ok: true; density: number; volume: number }
   | { ok: false; message: string };

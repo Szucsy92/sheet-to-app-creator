@@ -1,5 +1,10 @@
-// Standalone build for the Android/iOS app. Uses no Lovable packages.
-// Produces a static, fully offline single-page app in dist/client.
+// ============================================================================
+// vite.native.config.ts – Natív (Android/iOS) build beállításai
+// ----------------------------------------------------------------------------
+// Önálló, Lovable-csomagok nélküli build: teljesen offline, statikus egyoldalas
+// app a dist/client mappába; ezt csomagolja a Capacitor APK-vá / IPA-vá.
+// A VITE_NATIVE=1 jelzi az appnak, hogy natív héjban fut (pl. nincs telepítési link).
+// ============================================================================
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";

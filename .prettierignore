@@ -1,3 +1,5 @@
+# .prettierignore – A kódformázó (Prettier) által kihagyott fájlok
+
 node_modules
 dist
 .output

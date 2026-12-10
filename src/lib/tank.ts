@@ -1,8 +1,19 @@
-// Tartályok űrtartalom-táblázatai.
-// Új tartály hozzáadása: 1) másold be a táblázatot [távolság cm, térfogat l] párokként (pl. lent a HETENY_RHD10_01304 mintájára),
-// 2) vedd fel a TANKS listába egy makeTank(id, telephely, név, szám, táblázat, termék) sorral; a telephely szerint külön fülre kerül. A választó az appban magától megjelenik, ha több tartály van.
-// Táblázat oszlopai: 1. = a mérőcső felső szájsíkja és a folyadékszint közötti távolság (cm),
-// 2. = a tartályban lévő folyadék űrtartalma (liter). A távolság nő, a térfogat csökken.
+// ============================================================================
+// tank.ts – Tartályok és kalibrálási (űrtartalom-) táblázataik
+// ----------------------------------------------------------------------------
+// Táblázat oszlopai: 1. = a mérőcső felső szájsíkja és a folyadékszint közötti
+// távolság (cm), 2. = a tartályban lévő folyadék űrtartalma (liter).
+// A távolság nő, a térfogat csökken.
+// Új tartály hozzáadása:
+//   1) a táblázatot [cm, liter] párokként vagy a descending(...) tömör formában
+//      add meg (mintának lásd lent a meglévő táblázatokat),
+//   2) vedd fel a TANKS listába egy makeTank(id, telephely, név, szám, táblázat,
+//      termék) sorral. Új telephely névvel új fül jön létre a Tartály nézetben.
+// Részek: típus és segédfüggvények · táblázatok · TANKS lista · lekérdezők
+//         · tankVolume (szint → térfogat, lineáris interpolációval).
+// ============================================================================
+
+// --- Típus és segédfüggvények ----------------------------------------------
 export type Tank = {
   id: string; // egyedi, ékezet nélküli azonosító (ez kerül a mentésbe)
   site: string; // telephely (a Tartály fülön ez szerint vannak szétválasztva), pl. "Hetény", "Várpalota"
@@ -14,6 +25,7 @@ export type Tank = {
   maxCm: number;
 };
 
+/** Tartály létrehozása: a táblázatból számolja az érvényes cm-tartományt. */
 function makeTank(
   id: string,
   site: string,
@@ -36,6 +48,9 @@ function descending(startCm: number, volumes: string): [number, number][] {
     .map((v, i) => [startCm - i, Number(v)] as [number, number]);
 }
 
+// --- Kalibrálási táblázatok -------------------------------------------------
+
+// Hetény RHD10 (01304), PETROL Kft.
 const HETENY_RHD10_01304: [number, number][] = [
   [217, 113], [216, 138], [215, 164], [214, 190], [213, 218], [212, 248], [211, 279], [210, 311],
   [209, 346], [208, 382], [207, 420], [206, 460], [205, 500], [204, 541], [203, 582], [202, 622],
@@ -134,14 +149,29 @@ const FLF_BG_HT5384 = descending(141,
   "9466 9534",
 );
 
+// HT 21-00 tartálygépjármű (tartályszám 219464), kalibrálási táblázat – Hetényben és FLF BG-n is
+const HT2100 = descending(145,
+  "106 133 161 189 227 273 320 370 421 474 529 586 643 700 769 838 907 979 1050 1121 " +
+  "1193 1264 1336 1407 1479 1554 1631 1708 1788 1868 1948 2028 2108 2188 2268 2348 2428 2508 2587 2667 " +
+  "2746 2825 2905 2984 3066 3148 3230 3311 3393 3475 3557 3639 3721 3803 3885 3967 4050 4133 4217 4300 " +
+  "4383 4467 4550 4633 4717 4800 4883 4967 5049 5131 5213 5295 5377 5459 5541 5623 5705 5787 5869 5951 " +
+  "6032 6113 6194 6274 6355 6435 6516 6597 6677 6758 6839 6919 7000 7089 7179 7268 7357 7446 7533 7617 " +
+  "7700 7780 7860 7940 8020 8100 8177 8254 8331 8408 8485 8562 8638 8715 8792 8869 8941 9010 9079 9148 " +
+  "9217 9286 9355 9424 9493 9562",
+);
+
+// --- A tartályok listája (sorrend = megjelenési sorrend) --------------------
 export const TANKS: Tank[] = [
   makeTank("heteny-rhd10", "Hetény", "Hetény RHD10", "01304", HETENY_RHD10_01304), // PETROL Kft., 5/2026
+  makeTank("heteny-ht2100", "Hetény", "HT 21-00 10m³", "219464", HT2100),
   makeTank("varpalota-25-go", "Várpalota", "25m³Gázolaj", "2/go", VARPALOTA_25_GO, "gazolaj"),
   makeTank("varpalota-50-go", "Várpalota", "50m³Gázolaj", "3/0251509", VARPALOTA_50_GO, "gazolaj"),
   makeTank("varpalota-25-b", "Várpalota", "25m³Benzin", "1", VARPALOTA_25_B, "benzin"),
   makeTank("flf-bg-ht5384", "FLF BG", "HT 53-84 10m³", "329530", FLF_BG_HT5384),
+  makeTank("flf-bg-ht2100", "FLF BG", "HT 21-00 10m³", "219464", HT2100),
 ];
 
+// --- Lekérdezők ---------------------------------------------------------------
 export const DEFAULT_TANK_ID = TANKS[0]!.id;
 
 /** Telephelyek a TANKS sorrendjében (a Tartály fül ezekre van szétválasztva). */
@@ -158,6 +188,7 @@ export function getTank(id: string | undefined): Tank {
   return TANKS.find((t) => t.id === id) ?? TANKS[0]!;
 }
 
+// --- Szint → térfogat ---------------------------------------------------------
 export type TankResult =
   | { ok: true; volume: number }
   | { ok: false; message: string };

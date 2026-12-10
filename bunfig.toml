@@ -1,3 +1,6 @@
+# bunfig.toml – a bun csomagkezelő beállításai (Lovable szerkesztő).
+# Ellátási-lánc védelem: 24 óránál frissebb csomagverziót nem telepít.
+
 [install]
 saveTextLockfile = true
 # 24h supply-chain guard: skip package versions published less than a day ago.

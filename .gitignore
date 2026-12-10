@@ -1,3 +1,5 @@
+# .gitignore – Git által figyelmen kívül hagyott fájlok (build kimenet, függőségek, szerkesztő fájlok)
+
 # Logs
 logs
 *.log

@@ -1,3 +1,9 @@
+// ============================================================================
+// button.tsx – Gomb alapelem (shadcn/ui)
+// ----------------------------------------------------------------------------
+// Változatok (variant) és méretek (size) a class-variance-authority segítségével;
+// asChild esetén a gyermek elem (pl. Link) kapja a stílust.
+// ============================================================================
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";

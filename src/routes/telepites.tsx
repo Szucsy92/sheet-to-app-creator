@@ -1,5 +1,12 @@
+// ============================================================================
+// telepites.tsx – Telepítési útmutató (útvonal: /telepites)
+// ----------------------------------------------------------------------------
+// Csak a webes változatban érhető el (a natív appban a link nem látszik).
+// ============================================================================
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
+// --- Útvonal és metaadatok ----------------------------------------------------------
 export const Route = createFileRoute("/telepites")({
   head: () => ({
     meta: [
@@ -7,12 +14,12 @@ export const Route = createFileRoute("/telepites")({
       {
         name: "description",
         content:
-          "Lépésről lépésre: az átszámító hozzáadása a kezdőképernyőhöz Androidon és iPhone-on, valamint APK/AAB fájl készítése.",
+          "Lépésről lépésre: az átszámító hozzáadása a kezdőképernyőhöz Androidon és iPhone-on, valamint az Android APK telepítése.",
       },
       { property: "og:title", content: "Telepítés telefonra – Sűrűség átszámító" },
       {
         property: "og:description",
-        content: "Kezdőképernyőre helyezés és APK/AAB letöltés lépései az átszámító alkalmazáshoz.",
+        content: "Kezdőképernyőre helyezés és az Android APK telepítésének lépései.",
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },
@@ -21,7 +28,8 @@ export const Route = createFileRoute("/telepites")({
   component: Telepites,
 });
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+// --- Egy lépés (sorszám, cím, leírás) -------------------------------------------------
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <li className="flex gap-3">
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
@@ -29,13 +37,14 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
       </span>
       <div>
         <p className="font-medium text-foreground">{title}</p>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{children}</p>
+        <div className="mt-1 text-sm leading-relaxed text-muted-foreground">{children}</div>
       </div>
     </li>
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+// --- Egy telepítési mód lépései ------------------------------------------------------
+function Section({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <h2 className="text-base font-semibold text-foreground">{title}</h2>
@@ -45,6 +54,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle: strin
   );
 }
 
+// --- Az oldal -------------------------------------------------------------------------
 function Telepites() {
   return (
     <main className="safe-top min-h-screen bg-background px-4 pb-8">
@@ -86,27 +96,18 @@ function Telepites() {
             </Step>
           </Section>
 
-          <Section title="APK / AAB fájl készítése" subtitle="Ha telepítőfájlra van szükség (pl. céges kiosztás)">
-            <Step n={1} title="Publikáld az appot">
-              Így lesz egy nyilvános webcíme.
+          <Section title="Android – telepíthető app (APK)" subtitle="Ajánlott: offline működik, magától frissül">
+            <Step n={1} title="Nyisd meg a tároló Releases oldalát">
+              A GitHub tároló jobb oldalán a „Releases” résznél a legfrissebb kiadás (pl. „Sűrűség 15 °C 1.0.0”).
             </Step>
-            <Step n={2} title="Nyisd meg a PWABuilder oldalt">
-              <a
-                href="https://www.pwabuilder.com"
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary underline"
-              >
-                pwabuilder.com
-              </a>{" "}
-              – illeszd be az app címét, majd indítsd az elemzést.
+            <Step n={2} title="Töltsd le az APK-t">
+              A kiadás alján a <b>suruseg-15c-v….apk</b> fájl, a névben a verziószámmal (pl. suruseg-15c-v1.0.0.apk).
             </Step>
-            <Step n={3} title="Android csomag generálása">
-              Válaszd az „Android” lehetőséget, majd a „Generate Package” gombot.
+            <Step n={3} title="Telepítés">
+              Nyisd meg a letöltött fájlt. Ha a telefon kéri, engedélyezd a telepítést ebből a forrásból.
             </Step>
-            <Step n={4} title="Letöltés és telepítés">
-              A ZIP-ben ott az aláírt APK (közvetlen telepítéshez) és az AAB (Play Áruházhoz). APK
-              telepítéséhez a telefonon engedélyezni kell az ismeretlen forrásból való telepítést.
+            <Step n={4} title="Frissítés">
+              Új kiadásnál az app maga szól, és egy gombnyomással frissít.
             </Step>
           </Section>
         </div>

@@ -1,3 +1,13 @@
+// ============================================================================
+// SortableBoard.tsx – Áthúzható blokkos tábla
+// ----------------------------------------------------------------------------
+// A főképernyő blokkjai sorokba rendezve (egy sorban max. 2 kártya vagy 3 kompakt
+// blokk). Hosszú nyomással húzható, oldalra/elé/mögé tehető, alul a kukába dobható.
+// Részek: állandók és alap-elrendezés · normalizeRows (régi mentések javítása)
+//         · useBlockOrder (elrendezés + rejtett blokkok mentése) · moveTo (áthelyezés)
+//         · Item / Trash (egy blokk, kuka) · collision (találat-vizsgálat)
+//         · SortableBoard (húzás, élő átrendezés, méret- és helyanimáció).
+// ============================================================================
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
@@ -19,6 +29,8 @@ import { createTrashRevealGate } from "@/lib/trash-reveal";
 import { createPlacementGate, placementZone } from "@/lib/drag-placement";
 import { PreviewContext } from "@/components/TabPanel";
 
+// --- Állandók és alap-elrendezés --------------------------------------------
+/** Mentési kulcsok: elrendezés (sorok), régi elrendezés, rejtett blokkok. */
 const ORDER_KEY = "suruseg-atszamito-rows-v2";
 const LEGACY_ORDER_KEY = "suruseg-atszamito-layout";
 const HIDDEN_KEY = "suruseg-atszamito-hidden";
@@ -33,6 +45,7 @@ export type Rows = string[][];
 const isCompact = (id: string) => COMPACT.includes(id);
 const maxPerRow = (id: string) => (isCompact(id) ? 3 : 2);
 
+// --- Elrendezés betöltése, mentése ------------------------------------------
 /** Sorok normalizálása: ismeretlen/duplikált kulcsok ki, hiányzók a végére, üres sorok ki. */
 export function normalizeRows(raw: unknown): Rows {
   const seen = new Set<string>();
@@ -80,6 +93,7 @@ export function useBlockOrder() {
   return { order: rows, hidden, saveOrder, hide, resetOrder };
 }
 
+// --- Áthelyezés ---------------------------------------------------------------
 type Zone = "left" | "right" | "before" | "after";
 
 /** Az aktív elem áthelyezése a cél elemhez képest. */
@@ -104,6 +118,8 @@ export function moveTo(rows: Rows, active: string, target: string, zone: Zone): 
 
 const same = (a: Rows, b: Rows) => JSON.stringify(a) === JSON.stringify(b);
 
+// --- Egy blokk és a kuka ---------------------------------------------------
+/** Egy húzható blokk a rácsban (hosszú nyomással indul a húzás). */
 function Item({ id, narrow, row, column, span, children }: { id: string; narrow: boolean; row: number; column: number; span: number; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, isDragging } = useSortable({ id });
   return (
@@ -128,6 +144,7 @@ function Item({ id, narrow, row, column, span, children }: { id: string; narrow:
   );
 }
 
+/** Alsó kuka-sáv: ide engedve a blokk elrejtődik (↺ hozza vissza). */
 function Trash({ visible }: { visible: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: TRASH_ID, disabled: !visible });
   return (
@@ -145,6 +162,7 @@ function Trash({ visible }: { visible: boolean }) {
   );
 }
 
+// --- Találat-vizsgálat: a kuka fix sávja előbb, aztán a mutató alatti blokk ---
 const collision: CollisionDetection = (args) => {
   // The reveal animates visually; its fixed hit area must not follow that animation.
   const trash = args.droppableContainers.find((container) => container.id === TRASH_ID && !container.disabled);
@@ -155,6 +173,7 @@ const collision: CollisionDetection = (args) => {
   return p.length ? p : closestCenter(args);
 };
 
+// --- A tábla ---------------------------------------------------------------------
 export function SortableBoard({
   order,
   onChange,
@@ -287,6 +306,7 @@ export function SortableBoard({
     if (activeElement) setOverlayW(activeElement.getBoundingClientRect().width);
   }, [live, order, activeId]);
 
+  // --- Húzás kezdete, mozgása, vége ---
   const onStart = (e: DragStartEvent) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
     onDragStart?.();
@@ -340,6 +360,7 @@ export function SortableBoard({
     if (!same(final, order)) onChange(final);
   };
 
+  // --- Megjelenítés: rács, lebegő másolat, kuka ---
   return (
     <DndContext id="board" autoScroll={false} sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={finish}>
       <SortableContext items={rows.flat()} strategy={() => null}>

@@ -1,7 +1,13 @@
-name: Sűrűség 15 °C build
-
-# Minden main-re érkező commit után (vagy kézzel) aláírt APK-t épít, és kiadást készít belőle (az app innen frissít).
+# ============================================================================
+# mobile.yml – Android APK build és kiadás
+# ----------------------------------------------------------------------------
+# Minden main-re érkező commit után (vagy kézzel) aláírt APK-t épít, és GitHub
+# kiadást készít belőle; az app innen frissít magától (UpdateDialog).
+# Részek: stamp (verzió és build-szám) → web (offline webes csomag)
+#         → android (Capacitor héj, aláírt APK) → release (kiadás).
 # Az iOS IPA külön munkafolyamat (ios.yml), hogy az Android ne várjon a macOS futtatóra.
+# ============================================================================
+name: Sűrűség 15 °C build
 on:
   push:
     branches: [main]
@@ -17,18 +23,23 @@ env:
   BG: "#0b0814"
 
 jobs:
+  # --- Verzió (package.json "version", pl. 1.0.0) és növekvő build-szám -------
   stamp:
     runs-on: ubuntu-latest
     outputs:
       stamp: ${{ steps.s.outputs.stamp }}
       code: ${{ steps.s.outputs.code }}
+      version: ${{ steps.s.outputs.version }}
     steps:
+      - uses: actions/checkout@v4
       - id: s
         run: |
           # A versionCode a futás sorszáma (+ eltolás: Settings → Variables → VERSION_CODE_OFFSET); az app ezzel hasonlít.
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
           echo "stamp=$(TZ=Europe/Budapest date +%Y.%m.%d-%H%M)" >> "$GITHUB_OUTPUT"
           echo "code=$(( ${{ github.run_number }} + ${{ vars.VERSION_CODE_OFFSET || 0 }} ))" >> "$GITHUB_OUTPUT"
 
+  # --- Offline webes csomag (dist/client) a natív héjhoz ------------------------
   web:
     runs-on: ubuntu-latest
     steps:
@@ -56,9 +67,13 @@ jobs:
           name: web
           path: dist/client
 
+  # --- Android héj, ikon, aláírt APK ----------------------------------------------
   android:
     needs: [stamp, web]
     runs-on: ubuntu-latest
+    env:
+      # A csomag nevében a verzió is benne van, pl. suruseg-15c-v1.0.0.apk
+      APK: suruseg-15c-v${{ needs.stamp.outputs.version }}.apk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -128,7 +143,7 @@ jobs:
             '</paths>' > android/app/src/main/res/xml/file_paths.xml
           # Növekvő versionCode, hogy az új APK a régire települjön
           G=android/app/build.gradle
-          sed -i -E "s/versionCode [0-9]+/versionCode ${{ needs.stamp.outputs.code }}/; s/versionName \"[^\"]*\"/versionName \"${{ needs.stamp.outputs.stamp }}\"/" "$G"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ needs.stamp.outputs.code }}/; s/versionName \"[^\"]*\"/versionName \"${{ needs.stamp.outputs.version }}\"/" "$G"
           grep -q "versionCode ${{ needs.stamp.outputs.code }}" "$G" || { echo "::error::A versionCode nem írható át"; exit 1; }
       - name: Ikon és nyitókép
         run: npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor "$BG" --iconBackgroundColorDark "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG"
@@ -142,13 +157,14 @@ jobs:
           SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n1)
           test -n "$SRC"
           "$BT/zipalign" -f -p 4 "$SRC" aligned.apk
-          "$BT/apksigner" sign --ks ../resources/signing/release.p12 --ks-type PKCS12 --ks-key-alias suruseg --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out ../suruseg-15c-alairt.apk aligned.apk
-          "$BT/apksigner" verify ../suruseg-15c-alairt.apk
+          "$BT/apksigner" sign --ks ../resources/signing/release.p12 --ks-type PKCS12 --ks-key-alias suruseg --ks-pass pass:suruseg15 --key-pass pass:suruseg15 --out "../$APK" aligned.apk
+          "$BT/apksigner" verify "../$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: suruseg-android-apk
-          path: suruseg-15c-alairt.apk
+          path: ${{ env.APK }}
 
+  # --- GitHub kiadás (innen frissít az app) ----------------------------------------
   release:
     needs: [stamp, android]
     runs-on: ubuntu-latest
@@ -162,9 +178,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           # A címke végi szám az APK versionCode-ja: az app ezzel hasonlít.
-          tag_name: build-${{ needs.stamp.outputs.stamp }}-${{ needs.stamp.outputs.code }}
-          name: Sűrűség 15 °C ${{ needs.stamp.outputs.stamp }}
+          tag_name: v${{ needs.stamp.outputs.version }}-${{ needs.stamp.outputs.code }}
+          name: Sűrűség 15 °C ${{ needs.stamp.outputs.version }} (#${{ needs.stamp.outputs.code }})
           make_latest: true
-          body: ${{ needs.stamp.outputs.stamp }} (#${{ needs.stamp.outputs.code }}) · aláírt APK, az app magától frissít (az iOS IPA külön készül, lásd ios.yml)
+          body: Verzió ${{ needs.stamp.outputs.version }}, build #${{ needs.stamp.outputs.code }} · ${{ needs.stamp.outputs.stamp }} · aláírt APK, az app magától frissít (az iOS IPA külön készül, lásd ios.yml)
           fail_on_unmatched_files: false
-          files: suruseg-15c-alairt.apk
+          files: suruseg-15c-v${{ needs.stamp.outputs.version }}.apk

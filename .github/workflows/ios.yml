@@ -1,7 +1,12 @@
-name: Sűrűség 15 °C iOS build
-
+# ============================================================================
+# ios.yml – iOS IPA build (aláíratlan) és gördülő „ios-latest” kiadás
+# ----------------------------------------------------------------------------
 # Az iOS IPA az Androidtól függetlenül készül. Ha a macOS futtató 1 percen belül nem indul el
 # (sorban áll), a figyelő automatikusan megszakítja ezt a futást; az Android build ettől nem függ.
+# Részek: web (offline csomag) → watchdog (sorban álló futás megszakítása)
+#         → ios (Capacitor héj, IPA) → release (ios-latest előzetes kiadás).
+# ============================================================================
+name: Sűrűség 15 °C iOS build
 on:
   push:
     branches: [main]
@@ -17,6 +22,7 @@ env:
   BG: "#0b0814"
 
 jobs:
+  # --- Offline webes csomag (dist/client) ---------------------------------------
   web:
     runs-on: ubuntu-latest
     steps:
@@ -44,6 +50,7 @@ jobs:
           name: web
           path: dist/client
 
+  # --- Figyelő: ha a macOS futtató nem indul el 1 percen belül, megszakít ----------
   watchdog:
     needs: web
     runs-on: ubuntu-latest
@@ -63,11 +70,14 @@ jobs:
             sleep 30
           fi
 
+  # --- iOS héj, ikon, aláíratlan IPA ----------------------------------------------
   ios:
     name: iOS IPA
     needs: web
     runs-on: macos-latest
     timeout-minutes: 45
+    outputs:
+      ipa: ${{ steps.ver.outputs.ipa }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,20 +87,32 @@ jobs:
         with:
           name: web
           path: dist/client
+      - name: Csomagnév a verzióval
+        id: ver
+        run: |
+          # pl. suruseg-15c-v1.0.0.ipa
+          IPA="suruseg-15c-v$(node -p "require('./package.json').version").ipa"
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+          echo "ipa=$IPA" >> "$GITHUB_OUTPUT"
       - name: Capacitor telepítése
         run: |
+          cp package.json app-package.json
           rm -f package.json package-lock.json bun.lock bun.lockb
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/splash-screen@7 @capacitor/assets@3
       - run: npx cap add ios
-      - name: Állapotsor
+      - name: Állapotsor és verziószám
         run: |
           python3 - <<'PY'
-          import plistlib
+          import os, plistlib
           path = "ios/App/App/Info.plist"
           with open(path, "rb") as f:
               data = plistlib.load(f)
           data["UIStatusBarStyle"] = "UIStatusBarStyleLightContent"
+          # Verziószám a package.json-ból (pl. 1.0.0), build-szám a futás sorszáma
+          import json
+          data["CFBundleShortVersionString"] = json.load(open("app-package.json"))["version"]
+          data["CFBundleVersion"] = os.environ["GITHUB_RUN_NUMBER"]
           data["UIViewControllerBasedStatusBarAppearance"] = False
           with open(path, "wb") as f:
               plistlib.dump(data, f)
@@ -111,12 +133,13 @@ jobs:
           APP=$(find build/Build/Products -name "App.app" -type d | head -n1)
           test -n "$APP"
           cp -R "$APP" Payload/
-          zip -qr suruseg-15c.ipa Payload
+          zip -qr "$IPA" Payload
       - uses: actions/upload-artifact@v4
         with:
           name: suruseg-ios-ipa
-          path: suruseg-15c.ipa
+          path: ${{ env.IPA }}
 
+  # --- Gördülő előzetes kiadás ------------------------------------------------------
   release:
     needs: ios
     runs-on: ubuntu-latest
@@ -135,4 +158,4 @@ jobs:
           prerelease: true
           make_latest: false
           body: Aláíratlan IPA (${{ github.sha }}). iPhone-ra csak saját aláírással, pl. AltStore/Sideloadly segítségével telepíthető.
-          files: suruseg-15c.ipa
+          files: ${{ needs.ios.outputs.ipa }}

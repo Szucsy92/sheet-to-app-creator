@@ -1,3 +1,9 @@
+// ============================================================================
+// start.ts – TanStack Start szerveroldali köztes rétegek
+// ----------------------------------------------------------------------------
+// Hibakezelő (500-as hibaoldal) és CSRF-védelem a szerverfüggvényekhez.
+// Csak a webes (SSR) változatban fut; a natív app statikus.
+// ============================================================================
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";

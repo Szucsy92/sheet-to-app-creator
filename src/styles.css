@@ -1,11 +1,24 @@
+/* ============================================================================
+ * styles.css – Az app teljes megjelenése
+ * ----------------------------------------------------------------------------
+ * Részek:
+ *   1. Tailwind és téma (színek, sugarak)
+ *   2. Alap és biztonságos terület (értesítési sáv, gesztussáv)
+ *   3. Háttér: színfoltok és részecskék
+ *   4. Üveg- és neon-segédosztályok (glass, neon-*)
+ *   5. Blokkok: fény, lenyomás-animáció, lenyíló fül
+ *   6. Kétoszlopos mód és egységes blokkméretek
+ *   7. Húzás: helyőrző, lebegő másolat, kuka
+ * ========================================================================== */
+
+/* --- 1. Tailwind és téma ---------------------------------------------------- */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
+ * Téma (design system).
  *
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
@@ -122,41 +135,7 @@
   --safe-right: var(--native-right, env(safe-area-inset-right, 0px));
 }
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-}
-
+/* --- 2. Alap és biztonságos terület --------------------------------------- */
 @layer base {
   * {
     border-color: var(--color-border);
@@ -192,6 +171,7 @@ body {
   padding-top: calc(var(--safe-top) + 2rem);
 }
 
+/* --- 3. Háttér: színfoltok és részecskék ---------------------------------- */
 body::before {
   content: "";
   position: fixed;
@@ -247,6 +227,7 @@ body::before {
   .ambient-particle { animation: none; opacity: .7; }
 }
 
+/* --- 4. Üveg- és neon-segédosztályok -------------------------------------- */
 @utility glass {
   background:
     linear-gradient(135deg, oklch(1 0 0 / 8%), oklch(1 0 0 / 2%) 40%, oklch(1 0 0 / 1%) 60%, oklch(1 0 0 / 5%)),
@@ -289,6 +270,7 @@ body::before {
   }
 }
 
+/* --- 5. Blokkok: fény, lenyomás-animáció, lenyíló fül -------------------- */
 .drag-lift {
   --block-glow: var(--violet-glow);
   box-shadow:
@@ -355,6 +337,7 @@ body::before {
   .board-item { transition: none !important; }
 }
 
+/* --- 6. Kétoszlopos mód és egységes blokkméretek -------------------------- */
 /* Kétoszlopos mód mobilon: kompakt, függőleges mezők */
 .board-2col .board-card {
   flex-direction: column;
@@ -383,7 +366,7 @@ body::before {
   font-size: 22px;
 }
 
-.drop-target { box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 70%, transparent); }
+/* --- 7. Húzás: kuka, helyőrző, lebegő másolat ----------------------------- */
 .trash-zone {
   color: var(--trash-foreground);
   background: linear-gradient(to top, var(--trash-glow), transparent);
@@ -394,15 +377,9 @@ body::before {
   background: linear-gradient(to top, var(--trash-active-glow), transparent);
   box-shadow: 0 -10px 40px var(--trash-shadow);
 }
-/* lebegő húzott elem kétoszlopos stílusa */
-.board-2col-item .board-card { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 10px; }
-.board-2col-item .board-label { font-size: 11px; white-space: normal; }
-.board-2col-item .board-value input, .board-2col-item .board-value .text-\[27px\] { font-size: 22px; width: 100%; }
 
 /* Két egységes méret */
 .size-compact > div > button:first-child, .size-compact > button, .size-compact > a { height: 44px !important; }
-.size-card .board-card { height: 76px; }
-.board-2col .size-card .board-card, .board-2col.size-card .board-card { height: 92px; }
 .board-item { transition: opacity .2s, box-shadow .2s; }
 
 /* Soralapú elrendezés */

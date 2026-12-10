@@ -1,3 +1,4 @@
+// TypeScript beállítások: szigorú ellenőrzés, "@/..." útvonal-álnév a src mappára.
 {
   "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "eslint.config.js"],
   "compilerOptions": {

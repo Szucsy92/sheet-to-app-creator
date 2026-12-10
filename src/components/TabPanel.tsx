@@ -1,3 +1,12 @@
+// ============================================================================
+// TabPanel.tsx – Lenyíló fül (Termék, Előzmények)
+// ----------------------------------------------------------------------------
+// A fül gombja a táblán marad, az ablaka a body-ba kerül (portal, position: fixed),
+// így semmilyen blokk, animáció vagy vágás nem takarhatja el.
+// Részek: PreviewContext (húzás közbeni másolat) · safeViewport (látható terület)
+//         · TabPanel (elhelyezés, bezárás kattintásra/Esc-re, megjelenítés).
+// Az elhelyezést a lib/panel-placement.ts placePanel függvénye számolja.
+// ============================================================================
 import {
   createContext,
   useContext,
@@ -13,9 +22,11 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { placePanel, type Bounds, type Placement } from "@/lib/panel-placement";
 
+// --- Húzás közbeni másolat ---------------------------------------------------
 /** A húzás közbeni lebegő másolatban a fülek ablaka sosem nyílik meg (és nem veszi el a valódi fül refjeit). */
 export const PreviewContext = createContext(false);
 
+// --- Látható terület -------------------------------------------------------------
 /** A látható képernyő (billentyűzet és nagyítás után) a készülék sávjai nélkül. */
 function safeViewport(): Bounds {
   const visual = window.visualViewport;
@@ -38,6 +49,7 @@ const same = (a: Placement, b: Placement) =>
 // a fül ablakában történő érintés/hosszú nyomás ne indítsa a blokk húzását
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
+// --- A fül -------------------------------------------------------------------------
 /**
  * Lenyíló fül: a gomb a táblán marad, az ablaka a body-ba kerül (fixed), így semmilyen blokk,
  * animáció vagy vágás nem takarhatja el, bárhová kerül is a fül.
@@ -65,6 +77,7 @@ export function TabPanel({
   const change = useRef(onOpenChange);
   change.current = onOpenChange;
 
+  // elhelyezés: nyitáskor, méretváltozáskor, görgetéskor és billentyűzet megjelenésekor
   useLayoutEffect(() => {
     if (!show) {
       setPlacement(null);

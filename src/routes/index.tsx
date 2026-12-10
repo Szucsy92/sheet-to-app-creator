@@ -1,3 +1,17 @@
+// ============================================================================
+// index.tsx – A főképernyő (útvonal: /)
+// ----------------------------------------------------------------------------
+// Részek:
+//   1. Útvonal és oldal-metaadatok
+//   2. Kis megjelenítő elemek (Delta, Field, ResultCard, MiniField, Stat)
+//   3. Állandók és adattípusok (termékek, mentési kulcsok, előzmények)
+//   4. Index komponens
+//      4.1 Állapotok  4.2 Tartály nézet nyitás/zárás  4.3 Mentés/betöltés
+//      4.4 Számítás (fő számoló + tartály)  4.5 Teljes képernyős Tartály nézet
+//      4.6 A tábla blokkjai  4.7 Megjelenítés
+// A blokkok áthúzhatók (SortableBoard), a Termék és az Előzmények lenyíló
+// fül (TabPanel), a Tartály teljes képernyős nézetet nyit.
+// ============================================================================
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TabPanel } from "@/components/TabPanel";
@@ -5,6 +19,11 @@ import { SortableBoard, useBlockOrder } from "@/components/SortableBoard";
 import { calculate } from "@/lib/density";
 import { DEFAULT_TANK_ID, SITES, TANKS, getTank, tankShortName, tankVolume, tanksOfSite } from "@/lib/tank";
 import { Button } from "@/components/ui/button";
+import { APP_VERSION } from "@/lib/version";
+
+// ---------------------------------------------------------------------------
+// 1. Útvonal és oldal-metaadatok
+// ---------------------------------------------------------------------------
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,6 +46,11 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+// ---------------------------------------------------------------------------
+// 2. Kis megjelenítő elemek
+// ---------------------------------------------------------------------------
+
+/** Eltérés kijelzése zárójelben (+ zöld, − piros), pl. a 15 °C-hoz képest. */
 function Delta({ value }: { value: string }) {
   const positive = value.trim().startsWith("+");
   return (
@@ -41,6 +65,7 @@ function Delta({ value }: { value: string }) {
   );
 }
 
+/** Beviteli kártya a főképernyőn (sűrűség, térfogat, hőfok). */
 function Field({
   label,
   value,
@@ -80,6 +105,7 @@ function Field({
   );
 }
 
+/** Eredménykártya (15 °C-ra korrigált sűrűség / térfogat). */
 function ResultCard({
   label,
   value,
@@ -107,11 +133,17 @@ function ResultCard({
   );
 }
 
+/** Előjeles szöveg: +1.5 / -0.3 */
 function signed(n: number, digits: number) {
   const s = n.toFixed(digits);
   return n > 0 ? `+${s}` : s;
 }
 
+// ---------------------------------------------------------------------------
+// 3. Állandók és adattípusok
+// ---------------------------------------------------------------------------
+
+/** Termékek tipikus sűrűséggel (a választáskor a sűrűség mező erre áll). */
 const PRODUCTS = [
   { id: "benzin", name: "Benzin", density: "0.755", range: "kb. 0,72–0,78" },
   { id: "gazolaj", name: "Gázolaj", density: "0.835", range: "kb. 0,80–0,86" },
@@ -120,9 +152,12 @@ const PRODUCTS = [
   { id: "egyeb", name: "Egyéb", density: "", range: "0,69–1,00" },
 ] as const;
 
+/** localStorage kulcsok: utolsó értékek, fő előzmények, tartályonkénti előzmények. */
 const STORAGE_KEY = "suruseg-atszamito-last";
 const HISTORY_KEY = "suruseg-atszamito-history";
+const TANK_HISTORY_KEY = "suruseg-atszamito-tank-history";
 
+/** Fő számoló mentett mérése. */
 type HistoryItem = {
   id: string;
   at: string;
@@ -134,10 +169,10 @@ type HistoryItem = {
   cVolume: number;
 };
 
+/** A lenyíló fülek azonosítói (egyszerre csak egy lehet nyitva). */
 type Tab = "product" | "history";
 
-const TANK_HISTORY_KEY = "suruseg-atszamito-tank-history";
-
+/** Tartály nézetben mentett mérés (tartályonként). */
 type TankHistoryItem = {
   id: string;
   at: string;
@@ -150,6 +185,24 @@ type TankHistoryItem = {
   cVolume: number;
 };
 
+/** Egyedi azonosító a mentésekhez (azonos ezredmásodpercben is különbözik). */
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Mentett lista betöltése; sérült vagy idegen adat esetén a hibás elemek kimaradnak. */
+function loadList<T>(key: string, valid: (x: Record<string, unknown>) => boolean): T[] {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(data)) return [];
+    return data.filter((x): x is T => typeof x === "object" && x !== null && valid(x as Record<string, unknown>));
+  } catch {
+    return [];
+  }
+}
+const isNum = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const validHistory = (x: Record<string, unknown>) => typeof x["id"] === "string" && typeof x["at"] === "string" && isNum(x["cDensity"]) && isNum(x["cVolume"]);
+const validTankHistory = (x: Record<string, unknown>) => validHistory(x) && typeof x["tankId"] === "string" && isNum(x["volume"]);
+
+/** Dátum rövid magyar formában: 26. 12. 10. 09:41 */
 const fmtDate = (at: string) =>
   new Date(at).toLocaleString("hu-HU", { year: "2-digit", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -189,6 +242,7 @@ function MiniField({
   );
 }
 
+/** Kis eredménydoboz a Tartály nézetben. */
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className={"min-w-0 rounded-xl border px-2 py-1.5 " + (accent ? "glass neon-orange" : "glass")}>
@@ -198,7 +252,11 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
   );
 }
 
+// ---------------------------------------------------------------------------
+// 4. Index komponens
+// ---------------------------------------------------------------------------
 function Index() {
+  // --- 4.1 Állapotok ---------------------------------------------------------
   // egyszerre csak egy fül lehet nyitva
   const [openTab, setOpenTab] = useState<Tab | null>(null);
   const tabProps = (tab: Tab) => ({
@@ -218,7 +276,18 @@ function Index() {
   const [tankListOpen, setTankListOpen] = useState(false);
   const [tankScreen, setTankScreen] = useState(false);
   const [tankHistory, setTankHistory] = useState<TankHistoryItem[]>([]);
+  // „Mentve ✓” visszajelzés a mentés gombokon (main = fő számoló, tank = tartály nézet)
+  const [saved, setSaved] = useState<"main" | "tank" | null>(null);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flashSaved = (which: "main" | "tank") => {
+    setSaved(which);
+    clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => setSaved(null), 1500);
+  };
+  useEffect(() => () => clearTimeout(savedTimer.current), []);
   const stored = useRef(false);
+
+  // --- 4.2 Tartály nézet nyitása/zárása --------------------------------------
 
   // teljes képernyős tartály nézet; a telefon „vissza” gombja is bezárja
   const openTankScreen = () => {
@@ -235,6 +304,10 @@ function Index() {
     if ((window.history.state as { tankScreen?: boolean } | null)?.tankScreen) window.history.back();
     else setTankScreen(false);
   };
+  // újratöltés után, ha a böngésző-előzmény szerint a Tartály nézet volt nyitva, újra megnyílik
+  useEffect(() => {
+    if ((window.history.state as { tankScreen?: boolean } | null)?.tankScreen) setTankScreen(true);
+  }, []);
   useEffect(() => {
     if (!tankScreen) return;
     const onPop = () => setTankScreen(false);
@@ -253,14 +326,10 @@ function Index() {
     };
   }, [tankScreen]);
 
+  // --- 4.3 Mentés és betöltés (localStorage) ---------------------------------
   // tartályonkénti előzmények
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(TANK_HISTORY_KEY);
-      if (raw) setTankHistory(JSON.parse(raw) as TankHistoryItem[]);
-    } catch {
-      /* ignore */
-    }
+    setTankHistory(loadList<TankHistoryItem>(TANK_HISTORY_KEY, validTankHistory));
   }, []);
   const persistTankHistory = (items: TankHistoryItem[]) => {
     setTankHistory(items);
@@ -327,12 +396,7 @@ function Index() {
 
   // előzmények betöltése
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      if (raw) setHistory(JSON.parse(raw) as HistoryItem[]);
-    } catch {
-      /* ignore */
-    }
+    setHistory(loadList<HistoryItem>(HISTORY_KEY, validHistory));
   }, []);
 
   const persistHistory = (items: HistoryItem[]) => {
@@ -344,17 +408,15 @@ function Index() {
     }
   };
 
+  // --- 4.4 Számítás -----------------------------------------------------------
   const active = PRODUCTS.find((p) => p.id === product) ?? PRODUCTS[0];
 
+  // fő számoló: mért sűrűség, térfogat, hőfok -> 15 °C-os sűrűség és térfogat
+  const missing = [density, volume, temp].some((x) => !Number.isFinite(Number.parseFloat(x)));
   const result = useMemo(() => {
-    const d = Number.parseFloat(density);
-    const v = Number.parseFloat(volume);
-    const t = Number.parseFloat(temp);
-    if ([d, v, t].some((n) => !Number.isFinite(n))) {
-      return { ok: false as const, message: "Érvénytelen" };
-    }
-    return calculate(d, v, t);
-  }, [density, volume, temp]);
+    if (missing) return { ok: false as const, message: "—" };
+    return calculate(Number.parseFloat(density), Number.parseFloat(volume), Number.parseFloat(temp));
+  }, [missing, density, volume, temp]);
 
   // tartály: szint (cm, a mérőcső tetejétől) -> térfogat a táblázatból -> 15 °C-ra átszámítva
   const activeTank = getTank(tankId);
@@ -397,7 +459,7 @@ function Index() {
     if (!tank || !tank.ok || !tankCorrected || !tankCorrected.ok) return;
     persistTankHistory([
       {
-        id: `${Date.now()}`,
+        id: newId(),
         at: new Date().toISOString(),
         tankId: activeTank.id,
         cm: tankCm,
@@ -409,7 +471,10 @@ function Index() {
       },
       ...tankHistory,
     ]);
+    flashSaved("tank");
   };
+
+  // --- 4.5 Teljes képernyős Tartály nézet -------------------------------------
 
   const tankView = tankScreen ? (
     <div
@@ -540,7 +605,7 @@ function Index() {
             onClick={saveTankMeasurement}
             className="h-10 rounded-xl border glass neon-green text-[13px] font-semibold text-foreground disabled:opacity-40"
           >
-            Mérés mentése
+            {saved === "tank" ? "Mentve ✓" : "Mérés mentése"}
           </Button>
           <Button
             variant="ghost"
@@ -612,6 +677,7 @@ function Index() {
     </div>
   ) : null;
 
+  // --- 4.6 A tábla blokkjai (kulcs = blokk azonosító, null = most nem látszik) ---
   const blocks: Record<string, ReactNode> = {
     product: (
       <TabPanel {...tabProps("product")} title="Termék" label={<span className="font-semibold text-foreground">{active.name}</span>}>
@@ -671,13 +737,7 @@ function Index() {
               <li key={h.id} className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-2 py-1">
                 <div className="min-w-0 flex-1 text-[11px] leading-snug">
                   <p className="truncate text-muted-foreground">
-                    {new Date(h.at).toLocaleString("hu-HU", {
-                      year: "2-digit",
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}{" "}
+                    {fmtDate(h.at)}{" "}
                     · <span className="font-semibold text-foreground">{PRODUCTS.find((p) => p.id === h.product)?.name ?? h.product}</span>
                   </p>
                   <p className="truncate text-foreground">
@@ -776,7 +836,7 @@ function Index() {
             onClick={() => {
               persistHistory([
                 {
-                  id: `${Date.now()}`,
+                  id: newId(),
                   at: new Date().toISOString(),
                   product,
                   density,
@@ -787,15 +847,16 @@ function Index() {
                 },
                 ...history,
               ]);
-              
+              flashSaved("main");
             }}
             className="h-auto w-full whitespace-normal rounded-xl border glass py-2 text-[13px] font-semibold text-foreground hover:bg-secondary"
           >
-            Mérés mentése
+            {saved === "main" ? "Mentve ✓" : "Mérés mentése"}
           </Button>
     ) : null,
   };
 
+  // --- 4.7 Megjelenítés -----------------------------------------------------------
   return (
     <main className="app-shell flex min-h-[100dvh] flex-col justify-start">
       <div className="mx-auto w-full max-w-sm">
@@ -804,7 +865,7 @@ function Index() {
             <h1 className="text-[17px] font-bold leading-tight text-foreground">
               15 °C-ra korrigált sűrűség és térfogat
             </h1>
-            <p className="text-[12px] text-muted-foreground">MSZ 3259</p>
+            <p className="text-[12px] text-muted-foreground">MSZ 3259 · v{APP_VERSION}</p>
           </div>
           <div className="flex shrink-0 gap-1.5">
             <Button variant="ghost" onClick={resetOrder} aria-label="Elrendezés visszaállítása" title="Elrendezés visszaállítása" className="h-9 w-9 rounded-lg border glass p-0 text-muted-foreground">↺</Button>
@@ -819,10 +880,11 @@ function Index() {
         />
         {!result.ok && (
           <p className="mt-2 text-center text-[11px] text-destructive">
-            A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie.
+            {missing
+              ? "Add meg a mért sűrűséget, térfogatot és hőfokot."
+              : "A sűrűségnek 0,69 és 1,00 kg/dm³ között kell lennie."}
           </p>
         )}
-
       </div>
       {tankView}
     </main>

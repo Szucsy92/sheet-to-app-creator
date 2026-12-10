@@ -1,3 +1,9 @@
+// ============================================================================
+// drag-placement.ts – Húzás közbeni célzóna
+// ----------------------------------------------------------------------------
+// Eldönti, hogy a húzott blokk a cél mellé (bal/jobb) vagy elé/mögé kerüljön,
+// és a döntést késleltetés nélkül, villogásmentesen véglegesíti.
+// ============================================================================
 export type PlacementZone = "left" | "right" | "before" | "after";
 export type Placement = { target: string; zone: PlacementZone };
 

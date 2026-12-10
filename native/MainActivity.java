@@ -1,3 +1,12 @@
+// ============================================================================
+// MainActivity.java – Android héj (a GitHub Actions build másolja be az appba)
+// ----------------------------------------------------------------------------
+// - Teljes képernyő: a rendszersávok mérete CSS-változókba kerül (--native-*).
+// - Vissza gomb: ha a weboldalon van hova visszalépni (pl. a Tartály nézet
+//   nyitva van), oda lép vissza, különben a rendszer szokásos módon kilép.
+// - Appon belüli frissítés: window.AndroidUpdater (letöltés + rendszer-telepítő).
+// A __PKG__ és __RELEASE_REPO__ helyőrzőket a build írja be.
+// ============================================================================
 package __PKG__;
 
 import android.content.Intent;
@@ -8,6 +17,7 @@ import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
 import androidx.core.graphics.Insets;
@@ -37,9 +47,11 @@ public class MainActivity extends BridgeActivity {
     /** A repó, amelynek a kiadásaiból frissíthet az app (a build tölti ki a GITHUB_REPOSITORY-ból). */
     private static final String RELEASE_REPO = "__RELEASE_REPO__";
 
+    // --- Állapot ---------------------------------------------------------------
     private final AtomicBoolean downloading = new AtomicBoolean(false);
     private volatile File pendingApk;
 
+    // --- JavaScript híd: window.AndroidUpdater ---------------------------------
     public class AndroidUpdater {
         @JavascriptInterface public int currentBuild() {
             try {
@@ -56,6 +68,7 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    // --- Frissítés: letöltés, engedély, telepítés ---------------------------------
     /** Csak a saját repó kiadásainak fájljai tölthetők le, https-en. */
     private static boolean isTrustedUpdateUrl(String url) {
         if (url == null) return false;
@@ -165,12 +178,26 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    // --- Indulás: teljes képernyő, híd, rendszersáv-méretek, vissza gomb ------------
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         final WebView web = getBridge().getWebView();
         web.addJavascriptInterface(new AndroidUpdater(), "AndroidUpdater");
+        // Vissza gomb: előbb a weboldal előzményeiben lép vissza (pl. a teljes képernyős Tartály nézet bezárása)
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (web.canGoBack()) {
+                    web.goBack();
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
         final float d = getResources().getDisplayMetrics().density;
         ViewCompat.setOnApplyWindowInsetsListener(web, (v, wi) -> {
             Insets i = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());

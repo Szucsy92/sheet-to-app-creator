@@ -1,3 +1,9 @@
+// ============================================================================
+// panel-placement.ts – Lenyíló fül ablakának elhelyezése
+// ----------------------------------------------------------------------------
+// Tiszta függvény (DOM nélkül): a fül és a látható képernyő mérete alapján
+// megadja az ablak helyét, szélességét, max. magasságát és nyitási irányát.
+// ============================================================================
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 export type Placement = { left: number; top: number; width: number; maxHeight: number; up: boolean; originX: number };
 

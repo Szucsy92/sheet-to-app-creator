@@ -1,3 +1,9 @@
+// ============================================================================
+// trash-reveal.ts – Kuka-sáv megjelenítése
+// ----------------------------------------------------------------------------
+// A kuka csak akkor jelenik meg, ha a húzott blokk 500 ms-ig a képernyő alsó
+// ötödében marad; kilépéskor vagy a húzás végén visszaáll.
+// ============================================================================
 export const TRASH_REVEAL_DELAY_MS = 500;
 
 export function isInTrashApproach(pointerY: number, viewportHeight: number) {

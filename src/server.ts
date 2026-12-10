@@ -1,3 +1,8 @@
+// ============================================================================
+// server.ts – Szerver belépési pont (webes SSR)
+// ----------------------------------------------------------------------------
+// A TanStack Start kezelőjét burkolja: elkapott hiba esetén magyar hibaoldalt ad.
+// ============================================================================
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";

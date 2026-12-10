@@ -1,3 +1,9 @@
+// ============================================================================
+// AmbientParticles.tsx – Díszítő háttérrészecskék
+// ----------------------------------------------------------------------------
+// Fix, kattintást át nem vevő réteg három mélységi szinttel; az egér/ döntés
+// enyhe parallaxot ad. Csökkentett mozgás beállításnál nem animál.
+// ============================================================================
 import { useEffect, useRef, type CSSProperties } from "react";
 
 // Deterministic positions keep the backdrop identical before and after hydration.

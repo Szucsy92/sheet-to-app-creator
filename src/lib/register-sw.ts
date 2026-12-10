@@ -1,3 +1,9 @@
+// ============================================================================
+// register-sw.ts – Service worker regisztrálása (webes offline mód)
+// ----------------------------------------------------------------------------
+// Csak éles webes futáskor regisztrál; a natív appban, előnézetben és iframe-ben
+// a korábban telepített service workert eltávolítja.
+// ============================================================================
 const SW_URL = "/sw.js";
 
 function isRefusedContext() {

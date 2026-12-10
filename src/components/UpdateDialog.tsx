@@ -1,3 +1,12 @@
+// ============================================================================
+// UpdateDialog.tsx – Appon belüli frissítés (csak Android APK)
+// ----------------------------------------------------------------------------
+// Induláskor és előtérbe lépéskor (max. 10 percenként) megnézi a GitHub legújabb
+// kiadását; ha az APK build-száma nagyobb a telepítettnél, felajánlja a frissítést.
+// A letöltést és telepítést a natív héj végzi (native/MainActivity.java).
+// Részek: típusok · pickUpdate (kiadás kiválasztása) · describe (állapotszöveg)
+//         · UpdateDialog (keresés, felugró ablak).
+// ============================================================================
 import { useEffect, useRef, useState } from "react";
 
 /** A natív héj (native/MainActivity.java) által adott híd: window.AndroidUpdater */
@@ -6,10 +15,11 @@ type UpdateState = "PROGRESS" | "PERMISSION" | "INSTALLING" | "ERROR";
 type Release = { tag_name?: string; name?: string; assets?: { name: string; browser_download_url: string }[] };
 type Update = { build: number; name: string; url: string };
 
+// --- Beállítások és segédfüggvények -------------------------------------------
 const LOOK_EVERY = 10 * 60 * 1000;
 const native = () => (window as unknown as { AndroidUpdater?: Native }).AndroidUpdater;
 
-/** A címke végén lévő szám az APK versionCode-ja (build-2026.12.03-1200-42 → 42). */
+/** A címke végén lévő szám az APK versionCode-ja (v1.0.0-42 → 42; a régi build-…-42 formát is érti). */
 function pickUpdate(rel: Release, current: number, repo: string): Update | null {
   const build = Number(/-(\d+)$/.exec(rel.tag_name ?? "")?.[1]);
   const apk = (rel.assets ?? []).find((a) => a.name.toLowerCase().endsWith(".apk"));
@@ -27,6 +37,7 @@ function describe(state: UpdateState, percent: number, message: string) {
   }
 }
 
+// --- Felugró ablak -----------------------------------------------------------------
 /** Appon belüli frissítés (csak az Android APK-ban): induláskor és előtérbe lépéskor, legfeljebb 10 percenként keres. */
 export function UpdateDialog() {
   const [update, setUpdate] = useState<Update | null>(null);
